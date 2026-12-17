@@ -747,7 +747,8 @@
       <button class="chip" onclick="setFilter('Feed & Minerals', this)">Feed</button>
       <button class="chip" onclick="setFilter('Pasture & Seed', this)">Pasture</button>
       <button class="chip" onclick="setFilter('Vet & Medicine', this)">Vet</button>
-      <button class="chip" onclick="setFilter('Equipment & Maintenance', this)">Equipment</button>
+      <button class="chip" onclick="setFilter('Repairs & Maintenance', this)">Repairs</button>
+      <button class="chip" onclick="setFilter('Equipment Purchases', this)">Equipment</button>
     </div>
 
     <div id="tx-list"></div>
@@ -769,7 +770,7 @@
       <button class="btn-secondary" onclick="exportCSV()">⬇️ CSV</button>
     </div>
     <p style="font-size:13px; color:var(--muted); margin-top:0;">
-      Totals include sales tax inside each item's cost per IRS Schedule F rules.
+      Totals include sales tax inside each item's cost per IRS Schedule F rules. Repairs map to Line 25; Equipment purchases map to Line 14 / Form 4562.
     </p>
     <div id="tax-list"></div>
   </section>
@@ -966,7 +967,7 @@
 
     <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin:10px 0;">
       <input type="checkbox" id="srv-sync-expense" checked style="width:auto;" />
-      Also log cost into Farm Expenses (Schedule F Line 25)
+      Also log cost into Repairs & Maintenance (Schedule F Line 25)
     </label>
 
     <button class="btn-submit" onclick="saveServiceLog()">Save Service Record</button>
@@ -1007,13 +1008,14 @@
 <script>
   const EXPENSE_CATEGORIES = [
     { name: "Feed & Minerals", icon: "🌾", taxLine: "Line 16 — Feed" },
-    { name: "Hay & Forage", icon: "🚜", taxLine: "Line 16 — Feed" },
+    { name: "Hay & Forage", icon: "🌿", taxLine: "Line 16 — Feed" },
     { name: "Vet & Medicine", icon: "💉", taxLine: "Line 31 — Veterinary, breeding & medicine" },
     { name: "Pasture & Seed", icon: "🌱", taxLine: "Line 26 — Seeds and plants" },
     { name: "Fertilizer & Lime", icon: "🧪", taxLine: "Line 17 — Fertilizers and lime" },
     { name: "Fencing & Supplies", icon: "🪵", taxLine: "Line 28 — Supplies" },
     { name: "Fuel & Oil", icon: "⛽", taxLine: "Line 19 — Gasoline, fuel, and oil" },
-    { name: "Equipment & Maintenance", icon: "🔧", taxLine: "Line 25 — Repairs and maintenance" },
+    { name: "Repairs & Maintenance", icon: "🔧", taxLine: "Line 25 — Repairs and maintenance" },
+    { name: "Equipment Purchases", icon: "🚜", taxLine: "Line 14 / Form 4562 — Equipment & depreciation" },
     { name: "Other Farm Expense", icon: "📦", taxLine: "Line 32 — Other expenses" }
   ];
 
@@ -1031,6 +1033,22 @@
       { name: "Hesston 530 Baler", hours: 0, logs: [] }
     ]
   };
+
+  // Migrate any legacy combined "Equipment & Maintenance" entries to "Repairs & Maintenance"
+  if (state.transactions && state.transactions.length > 0) {
+    let migrated = false;
+    state.transactions.forEach(t => {
+      if (t.category === "Equipment & Maintenance") {
+        t.category = "Repairs & Maintenance";
+        t.icon = "🔧";
+        t.taxLine = "Line 25 — Repairs and maintenance";
+        migrated = true;
+      }
+    });
+    if (migrated) {
+      localStorage.setItem("jc2_farm_data", JSON.stringify(state));
+    }
+  }
 
   let currentFilter = "All";
   let currentEntryType = "Expense";
@@ -1053,7 +1071,6 @@
   /* Vendor / Buyer Auto-Fill Logic */
   function getSavedVendors() {
     const map = new Map();
-    // Iterate newest-first so most recent category/count is captured
     state.transactions.forEach(t => {
       const name = (t.vendor || "").trim();
       if (!name || name === t.category || name === "Split Store Receipt") return;
@@ -1098,7 +1115,6 @@
     listEl.classList.remove("open");
     listEl.innerHTML = "";
 
-    // Also auto-select the last-used category if in Single Entry mode and matching type
     if (inputId === "entry-vendor" && lastType === currentEntryType) {
       const catSelect = document.getElementById("entry-category");
       if (Array.from(catSelect.options).some(o => o.value === lastCategory)) {
@@ -1388,7 +1404,7 @@
       state.transactions.unshift({
         id: Date.now() + 1,
         type: "Expense",
-        category: "Equipment & Maintenance",
+        category: "Repairs & Maintenance",
         icon: "🔧",
         taxLine: "Line 25 — Repairs and maintenance",
         vendor: `${machineName} — ${serviceType}`,
