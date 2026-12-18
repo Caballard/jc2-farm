@@ -1,1308 +1,1167 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="JC²" />
-  <title>JC² — Farm Ledger</title>
-  <style>
-    :root {
-      --bg: #f3f5f2;
-      --card: #ffffff;
-      --primary: #1b4d3e;
-      --primary-light: #2b6e59;
-      --accent: #d97706;
-      --income: #15803d;
-      --expense: #b91c1c;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --radius: 16px;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding-bottom: 84px;
-    }
-    header {
-      background: linear-gradient(135deg, var(--primary), var(--primary-light));
-      color: #fff;
-      padding: 18px 16px 16px;
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
-    }
-    .brand h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
-    .brand span { font-size: 0.78rem; opacity: 0.88; display: block; margin-top: 2px; }
-    .sync-btn {
-      background: rgba(255,255,255,0.18);
-      border: 1px solid rgba(255,255,255,0.35);
-      color: #fff;
-      padding: 8px 12px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .container { max-width: 680px; margin: 0 auto; padding: 14px; }
-    .summary-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .profit-card {
-      grid-column: 1 / -1;
-      background: var(--card);
-      border-radius: var(--radius);
-      padding: 16px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .profit-card .label { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
-    .profit-card .val { font-size: 1.75rem; font-weight: 800; margin-top: 2px; }
-    .stat-card {
-      background: var(--card);
-      border-radius: var(--radius);
-      padding: 13px 14px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-    }
-    .stat-card .label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
-    .stat-card .val { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
-    .val.pos { color: var(--income); }
-    .val.neg { color: var(--expense); }
-
-    .action-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .btn {
-      border: none;
-      border-radius: 14px;
-      padding: 13px 14px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-accent { background: var(--accent); color: #fff; }
-    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
-    .btn-danger { background: #fee2e2; color: var(--expense); }
-    .btn-sm { padding: 7px 11px; font-size: 0.82rem; border-radius: 10px; }
-
-    .chips {
-      display: flex;
-      gap: 7px;
-      overflow-x: auto;
-      padding-bottom: 8px;
-      margin-bottom: 10px;
-      scrollbar-width: none;
-    }
-    .chips::-webkit-scrollbar { display: none; }
-    .chip {
-      background: #fff;
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 7px 12px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-
-    .tx-card {
-      background: var(--card);
-      border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 10px;
-      box-shadow: 0 1px 6px rgba(0,0,0,0.05);
-    }
-    .tx-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .tx-title { font-weight: 700; font-size: 1rem; }
-    .tx-cat { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
-    .tx-amt { font-weight: 800; font-size: 1.08rem; white-space: nowrap; }
-    .tx-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-      align-items: center;
-    }
-    .badge {
-      font-size: 0.74rem;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: #f3f4f6;
-      color: #374151;
-      font-weight: 600;
-    }
-    .badge-receipt { background: #dcfce7; color: #166534; cursor: pointer; }
-    .badge-warn { background: #fef3c7; color: #92400e; }
-    .tx-note { font-size: 0.84rem; color: #4b5563; margin-top: 7px; }
-    .tx-actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
-      padding-top: 9px;
-      border-top: 1px solid var(--border);
-    }
-
-    nav.bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #fff;
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
-      z-index: 40;
-    }
-    .nav-item {
-      background: none;
-      border: none;
-      color: var(--muted);
-      font-size: 0.76rem;
-      font-weight: 600;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      cursor: pointer;
-    }
-    .nav-item.active { color: var(--primary); }
-    .nav-item span.ico { font-size: 1.25rem; }
-
-    .view { display: none; }
-    .view.active { display: block; }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.52);
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-      z-index: 60;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: #fff;
-      width: 100%;
-      max-width: 680px;
-      max-height: 92vh;
-      overflow-y: auto;
-      border-radius: 22px 22px 0 0;
-      padding: 18px 16px 28px;
-    }
-    @media (min-width: 680px) {
-      .modal-backdrop { align-items: center; }
-      .modal { border-radius: 20px; }
-    }
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    .modal-header h2 { margin: 0; font-size: 1.15rem; }
-    .close-btn {
-      background: #f3f4f6;
-      border: none;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      font-size: 1.1rem;
-      cursor: pointer;
-    }
-
-    .form-group { margin-bottom: 12px; position: relative; }
-    label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 5px; color: #374151; }
-    input[type="text"], input[type="number"], input[type="date"], select, textarea {
-      width: 100%;
-      padding: 11px 12px;
-      border: 1px solid #d1d5db;
-      border-radius: 12px;
-      font-size: 1rem;
-      background: #fff;
-    }
-    .seg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .seg-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-    .seg-btn {
-      padding: 10px;
-      border: 1px solid #d1d5db;
-      border-radius: 12px;
-      background: #f9fafb;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: center;
-      font-size: 0.88rem;
-    }
-    .seg-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-
-    .receipt-box {
-      border: 2px dashed #cbd5e1;
-      border-radius: 14px;
-      padding: 14px;
-      text-align: center;
-      background: #f8fafc;
-    }
-    .receipt-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .receipt-preview-wrap { margin-top: 10px; }
-    .receipt-preview-wrap img {
-      max-width: 100%;
-      max-height: 220px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-    }
-
-    .autocomplete-list {
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 100%;
-      background: #fff;
-      border: 1px solid #d1d5db;
-      border-radius: 12px;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
-      z-index: 80;
-      max-height: 170px;
-      overflow-y: auto;
-      display: none;
-    }
-    .autocomplete-item {
-      padding: 10px 12px;
-      border-bottom: 1px solid #f3f4f6;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.92rem;
-    }
-    .autocomplete-item:last-child { border-bottom: none; }
-
-    .split-row {
-      background: #f9fafb;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      margin-bottom: 8px;
-    }
-    .split-row-grid { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 6px; align-items: center; }
-
-    .equip-card, .tax-card {
-      background: #fff;
-      border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 10px;
-      box-shadow: 0 1px 6px rgba(0,0,0,0.05);
-    }
-    .empty-state {
-      text-align: center;
-      padding: 36px 16px;
-      color: var(--muted);
-      background: #fff;
-      border-radius: var(--radius);
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JC²">
+<title>JC² Farm Ledger</title>
+<style>
+  :root {
+    --primary: #1b4332;
+    --primary-light: #2d6a4f;
+    --accent: #40916c;
+    --bg: #f4f6f5;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --danger: #dc2626;
+    --warn: #d97706;
+    --income: #059669;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); padding-bottom: 85px;
+  }
+  header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: white; padding: 16px 16px 14px; position: sticky; top: 0; z-index: 50;
+    display: flex; justify-content: space-between; align-items: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+  header h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+  header small { display: block; font-size: 11px; opacity: 0.85; margin-top: 2px; }
+  .sync-pill {
+    background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3);
+    color: white; padding: 6px 11px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; gap: 5px;
+  }
+  .container { max-width: 640px; margin: 0 auto; padding: 14px; }
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .net-card {
+    grid-column: span 2; background: var(--card); border-radius: 16px; padding: 16px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05); border-left: 5px solid var(--primary);
+  }
+  .stat-card {
+    background: var(--card); border-radius: 14px; padding: 13px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+  .stat-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .stat-val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+  .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .btn-main {
+    background: var(--primary); color: white; border: none; border-radius: 12px;
+    padding: 13px 10px; font-size: 14px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 2px 6px rgba(27,67,50,0.25);
+  }
+  .btn-split {
+    background: #0f766e; color: white; border: none; border-radius: 12px;
+    padding: 13px 10px; font-size: 14px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 2px 6px rgba(15,118,110,0.25);
+  }
+  .chips {
+    display: flex; gap: 7px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+    padding: 6px 12px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  }
+  .chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+  .tx-card {
+    background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05); border: 1px solid var(--border);
+  }
+  .tx-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .tx-vendor { font-weight: 700; font-size: 15px; }
+  .tx-amount { font-weight: 800; font-size: 16px; }
+  .tx-meta { font-size: 12px; color: var(--muted); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 600;
+    background: #eef2f0; color: var(--primary);
+  }
+  .badge-warn { background: #fef3c7; color: #92400e; }
+  .badge-drive { background: #dbeafe; color: #1e40af; cursor: pointer; text-decoration: none; }
+  .tx-actions { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-sm {
+    background: #f3f4f6; border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--text);
+  }
+  .btn-sm.danger { color: var(--danger); }
+  .nav-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; background: var(--card);
+    border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); z-index: 50;
+  }
+  .nav-btn {
+    background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 700;
+    display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+  }
+  .nav-btn.active { color: var(--primary); }
+  .nav-btn span.ico { font-size: 19px; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100;
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--card); width: 100%; max-width: 640px; max-height: 92vh;
+    border-radius: 20px 20px 0 0; padding: 18px; overflow-y: auto;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .modal-header h2 { margin: 0; font-size: 18px; }
+  .close-btn { background: #f3f4f6; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; cursor: pointer; }
+  .field { margin-bottom: 12px; position: relative; }
+  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+    font-size: 15px; background: white; color: var(--text);
+  }
+  .type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .type-btn {
+    padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+    background: #f9fafb; font-weight: 700; cursor: pointer;
+  }
+  .type-btn.active-exp { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+  .type-btn.active-inc { background: #d1fae5; border-color: #10b981; color: #065f46; }
+  .photo-box {
+    border: 1.5px dashed #9ca3af; border-radius: 12px; padding: 12px; text-align: center; background: #f9fafb;
+  }
+  .photo-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .preview-img { max-width: 100%; max-height: 180px; border-radius: 8px; margin-top: 8px; }
+  .autocomplete-list {
+    position: absolute; left: 0; right: 0; top: 100%; background: white; border: 1px solid var(--border);
+    border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.12); z-index: 120; max-height: 150px; overflow-y: auto;
+  }
+  .autocomplete-item { padding: 9px 12px; font-size: 14px; border-bottom: 1px solid #f3f4f6; cursor: pointer; }
+  .split-row { background: #f9fafb; border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+  .split-grid { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 6px; align-items: center; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .bar-row { margin-bottom: 10px; }
+  .bar-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .bar-track { height: 8px; background: #e5e7eb; border-radius: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--primary); }
+  .notice-box { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 10px 12px; border-radius: 10px; font-size: 12px; margin-bottom: 12px; }
+</style>
 </head>
 <body>
 
 <header>
-  <div class="brand">
-    <h1>JC² Farm Ledger</h1>
-    <span>Cattle, Pasture & Equipment • v8</span>
+  <div>
+    <h1>JC²</h1>
+    <small>Pasture, Cattle & Equipment • v9 Cloud</small>
   </div>
-  <button type="button" class="sync-btn" onclick="openSyncModal()">🔄 iCloud Sync</button>
+  <button class="sync-pill" id="syncHeaderBtn" onclick="openSyncModal()">
+    <span id="syncStatusText">☁️ Setup Sync</span>
+  </button>
 </header>
 
 <div class="container">
-  <!-- VIEW 1: LEDGER -->
-  <div id="view-ledger" class="view active">
+  <!-- HOME / LEDGER -->
+  <div id="sec-home" class="section active">
     <div class="summary-grid">
-      <div class="profit-card">
-        <div>
-          <div class="label">NET FARM PROFIT</div>
-          <div id="net-profit" class="val pos">$0.00</div>
-        </div>
-        <button type="button" class="btn btn-outline btn-sm" onclick="exportCSV()">📥 CSV</button>
+      <div class="net-card">
+        <div class="stat-label">NET FARM PROFIT</div>
+        <div class="stat-val" id="netProfitVal">$0.00</div>
       </div>
       <div class="stat-card">
-        <div class="label">TOTAL INCOME</div>
-        <div id="total-income" class="val pos">$0.00</div>
+        <div class="stat-label">TOTAL INCOME</div>
+        <div class="stat-val" style="color:var(--income)" id="totalIncVal">$0.00</div>
       </div>
       <div class="stat-card">
-        <div class="label">TOTAL EXPENSES</div>
-        <div id="total-expense" class="val neg">$0.00</div>
+        <div class="stat-label">TOTAL EXPENSES</div>
+        <div class="stat-val" style="color:var(--danger)" id="totalExpVal">$0.00</div>
       </div>
     </div>
 
     <div class="action-row">
-      <button type="button" class="btn btn-primary" onclick="openEntryModal()">＋ Single Entry</button>
-      <button type="button" class="btn btn-accent" onclick="openSplitModal()">🧾 Split Receipt</button>
+      <button class="btn-main" onclick="openEntryModal()">＋ Single Entry</button>
+      <button class="btn-split" onclick="openSplitModal()">🧾 Split Receipt</button>
     </div>
 
-    <div class="chips" id="filter-chips"></div>
-    <div id="tx-list"></div>
+    <div class="chips" id="filterChips">
+      <div class="chip active" data-filter="ALL" onclick="setFilter('ALL', this)">All</div>
+      <div class="chip" data-filter="EXPENSE" onclick="setFilter('EXPENSE', this)">Expenses</div>
+      <div class="chip" data-filter="INCOME" onclick="setFilter('INCOME', this)">Income</div>
+      <div class="chip" data-filter="NORECEIPT" onclick="setFilter('NORECEIPT', this)">⚠️ No Receipt</div>
+      <div class="chip" data-filter="Feed & Minerals" onclick="setFilter('Feed & Minerals', this)">Feed</div>
+      <div class="chip" data-filter="Hay & Forage" onclick="setFilter('Hay & Forage', this)">Hay</div>
+      <div class="chip" data-filter="Vet & Medicine" onclick="setFilter('Vet & Medicine', this)">Vet</div>
+      <div class="chip" data-filter="Pasture & Seed" onclick="setFilter('Pasture & Seed', this)">Pasture</div>
+      <div class="chip" data-filter="Fencing & Supplies" onclick="setFilter('Fencing & Supplies', this)">Fencing</div>
+      <div class="chip" data-filter="Fuel & Oil" onclick="setFilter('Fuel & Oil', this)">Fuel</div>
+      <div class="chip" data-filter="Repairs & Maintenance" onclick="setFilter('Repairs & Maintenance', this)">Repairs</div>
+      <div class="chip" data-filter="Equipment Purchases" onclick="setFilter('Equipment Purchases', this)">Equipment</div>
+    </div>
+
+    <div id="txList"></div>
   </div>
 
-  <!-- VIEW 2: EQUIPMENT SERVICE LOG -->
-  <div id="view-equip" class="view">
+  <!-- EQUIPMENT LOG -->
+  <div id="sec-equip" class="section">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <h2 style="margin:0; font-size:1.15rem;">🚜 Equipment Service Log</h2>
-      <button type="button" class="btn btn-primary btn-sm" onclick="openEquipModal()">＋ Log Service</button>
+      <h2 style="margin:0; font-size:18px;">🚜 Equipment Service Log</h2>
+      <button class="btn-main" style="padding:9px 12px; font-size:13px;" onclick="openEquipModal()">＋ Log Service</button>
     </div>
-    <div id="equip-list"></div>
+    <div id="equipList"></div>
   </div>
 
-  <!-- VIEW 3: IRS SCHEDULE F -->
-  <div id="view-tax" class="view">
+  <!-- SCHEDULE F TAX SUMMARY -->
+  <div id="sec-tax" class="section">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <h2 style="margin:0; font-size:1.15rem;">📋 IRS Schedule F Summary</h2>
-      <button type="button" class="btn btn-outline btn-sm" onclick="exportCSV()">📥 Export CSV</button>
+      <h2 style="margin:0; font-size:18px;">📋 IRS Schedule F Summary</h2>
+      <button class="btn-sm" onclick="exportCSV()">⬇️ Export CSV</button>
     </div>
-    <div id="tax-list"></div>
+    <div id="taxSummaryList"></div>
   </div>
 </div>
 
-<nav class="bottom-nav">
-  <button type="button" class="nav-item active" onclick="switchView('ledger', this)">
-    <span class="ico">📒</span><span>Ledger</span>
-  </button>
-  <button type="button" class="nav-item" onclick="switchView('equip', this)">
-    <span class="ico">🔧</span><span>Equipment</span>
-  </button>
-  <button type="button" class="nav-item" onclick="switchView('tax', this)">
-    <span class="ico">🏛️</span><span>Schedule F</span>
-  </button>
+<nav class="nav-bar">
+  <button class="nav-btn active" onclick="switchTab('home', this)"><span class="ico">📒</span>Ledger</button>
+  <button class="nav-btn" onclick="switchTab('equip', this)"><span class="ico">🔧</span>Equipment</button>
+  <button class="nav-btn" onclick="switchTab('tax', this)"><span class="ico">📊</span>Schedule F</button>
 </nav>
 
-<!-- MODAL: ADD / EDIT SINGLE ENTRY -->
-<div id="entry-modal" class="modal-backdrop">
+<!-- SINGLE ENTRY / EDIT MODAL -->
+<div class="modal-backdrop" id="entryModal">
   <div class="modal">
     <div class="modal-header">
-      <h2 id="entry-modal-title">New JC² Entry</h2>
-      <button type="button" class="close-btn" onclick="closeModal('entry-modal')">✕</button>
+      <h2 id="entryModalTitle">New Entry</h2>
+      <button class="close-btn" onclick="closeModal('entryModal')">✕</button>
     </div>
-    <form id="entry-form" onsubmit="saveEntry(event)">
-      <input type="hidden" id="edit-id" />
-
-      <div class="form-group">
-        <div class="seg-row">
-          <button type="button" id="type-expense" class="seg-btn active" onclick="setEntryType('expense')">Expense</button>
-          <button type="button" id="type-income" class="seg-btn" onclick="setEntryType('income')">Income</button>
-        </div>
+    <input type="hidden" id="editTxId">
+    <div class="type-toggle">
+      <button type="button" class="type-btn active-exp" id="btnTypeExp" onclick="setEntryType('expense')">Expense</button>
+      <button type="button" class="type-btn" id="btnTypeInc" onclick="setEntryType('income')">Income</button>
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <select id="txCategory"></select>
+    </div>
+    <div class="field">
+      <label>Store / Buyer / Vendor</label>
+      <input type="text" id="txVendor" placeholder="e.g. Tractor Supply, Southern States" autocomplete="off" oninput="showVendorSuggestions(this.value, 'txVendorList', 'txVendor', true)">
+      <div class="autocomplete-list" id="txVendorList" style="display:none;"></div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="field">
+        <label>Total Amount (incl. tax)</label>
+        <input type="number" step="0.01" id="txAmount" placeholder="0.00">
       </div>
-
-      <div class="form-group">
-        <label>Category (IRS Schedule F)</label>
-        <select id="entry-category" required></select>
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="txDate">
       </div>
-
-      <div class="form-group">
-        <label>Store / Buyer / Vendor</label>
-        <input type="text" id="entry-vendor" placeholder="e.g. Tractor Supply, Rural King, Cattle Buyer" autocomplete="off" oninput="showVendorSuggestions(this.value)" onfocus="showVendorSuggestions(this.value)" required />
-        <div id="vendor-suggestions" class="autocomplete-list"></div>
-      </div>
-
-      <div class="seg-row">
-        <div class="form-group">
-          <label>Total Amount ($)</label>
-          <input type="number" id="entry-amount" step="0.01" min="0" placeholder="0.00" required />
-        </div>
-        <div class="form-group">
-          <label>Date</label>
-          <input type="date" id="entry-date" required />
-        </div>
-      </div>
-
-      <div class="form-group">
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="field">
         <label>Payment Method</label>
-        <div class="seg-row-3">
-          <button type="button" class="seg-btn pay-btn active" data-pay="Card" onclick="setPayMethod('Card')">💳 Card</button>
-          <button type="button" class="seg-btn pay-btn" data-pay="Check" onclick="setPayMethod('Check')">🏦 Check #</button>
-          <button type="button" class="seg-btn pay-btn" data-pay="Cash" onclick="setPayMethod('Cash')">💵 Cash</button>
+        <select id="txPayMethod" onchange="toggleCheckNum('txPayMethod','txCheckWrap')">
+          <option value="Card">Card</option>
+          <option value="Check">Check #</option>
+          <option value="Cash">Cash</option>
+        </select>
+      </div>
+      <div class="field" id="txCheckWrap" style="display:none;">
+        <label>Check Number</label>
+        <input type="text" id="txCheckNum" placeholder="e.g. 1042">
+      </div>
+    </div>
+    <div class="field">
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
+        <input type="checkbox" id="txNoReceipt" style="width:auto;">
+        ⚠️ No Receipt — Bank/Card Statement
+      </label>
+    </div>
+    <div class="field">
+      <label>Receipt Photo (Saves to 12 GB Google Drive when synced)</label>
+      <div class="photo-box">
+        <div class="photo-btns">
+          <label class="btn-sm" style="cursor:pointer;">📷 Take Snapshot<input type="file" accept="image/*" capture="environment" style="display:none" onchange="handlePhotoUpload(event, 'single')"></label>
+          <label class="btn-sm" style="cursor:pointer;">🖼️ Attach Photo<input type="file" accept="image/*" style="display:none" onchange="handlePhotoUpload(event, 'single')"></label>
+          <button type="button" class="btn-sm danger" id="btnRemovePhoto" style="display:none;" onclick="clearSinglePhoto()">🗑️ Remove</button>
         </div>
-        <input type="text" id="entry-check-num" placeholder="Enter Check # (optional)" style="display:none; margin-top:8px;" />
-      </div>
-
-      <!-- SNAPSHOT / ATTACH RECEIPT SECTION -->
-      <div class="form-group">
-        <label>Receipt Snapshot or Photo Attachment</label>
-        <div class="receipt-box">
-          <div style="font-size:0.84rem; color:var(--muted);">Snap a photo with your camera or attach an existing receipt image</div>
-          <div class="receipt-actions">
-            <button type="button" class="btn btn-primary btn-sm" onclick="triggerCamera()">📷 Take Snapshot</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="triggerGallery()">🖼️ Attach Photo</button>
-          </div>
-          <input type="file" id="camera-input" accept="image/*" capture="environment" style="display:none" onchange="handleReceiptUpload(this)" />
-          <input type="file" id="gallery-input" accept="image/*" style="display:none" onchange="handleReceiptUpload(this)" />
-          <div id="entry-receipt-preview" class="receipt-preview-wrap" style="display:none;">
-            <img id="entry-receipt-img" src="" alt="Receipt preview" />
-            <div style="margin-top:8px; display:flex; justify-content:center; gap:8px;">
-              <button type="button" class="btn btn-outline btn-sm" onclick="triggerCamera()">🔄 Retake</button>
-              <button type="button" class="btn btn-danger btn-sm" onclick="removeEntryReceipt()">🗑️ Remove Photo</button>
-            </div>
-          </div>
+        <img id="singlePhotoPreview" class="preview-img" style="display:none;">
+        <div id="singleDriveLinkWrap" style="display:none; margin-top:8px;">
+          <a id="singleDriveLink" href="#" target="_blank" class="badge badge-drive">🧾 Existing Drive Receipt Linked</a>
         </div>
       </div>
-
-      <div class="form-group">
-        <label style="display:flex; align-items:center; gap:8px; font-weight:600; cursor:pointer;">
-          <input type="checkbox" id="entry-no-receipt" style="width:18px; height:18px;" />
-          <span>⚠️ No Receipt — Substantiated by Bank/Card Statement</span>
-        </label>
-      </div>
-
-      <div class="form-group">
-        <label>Notes (Optional)</label>
-        <textarea id="entry-notes" rows="2" placeholder="Items bought, head count, bale count, etc."></textarea>
-      </div>
-
-      <button type="submit" class="btn btn-primary" style="width:100%;">💾 Save Entry</button>
-    </form>
+    </div>
+    <div class="field">
+      <label>Notes (Optional)</label>
+      <input type="text" id="txNotes" placeholder="Item details, calf tag, etc.">
+    </div>
+    <button class="btn-main" style="width:100%;" onclick="saveTransaction()">Save Entry</button>
   </div>
 </div>
 
-<!-- MODAL: SPLIT RECEIPT -->
-<div id="split-modal" class="modal-backdrop">
+<!-- SPLIT RECEIPT MODAL -->
+<div class="modal-backdrop" id="splitModal">
   <div class="modal">
     <div class="modal-header">
-      <h2>🧾 Split Receipt & Sales Tax</h2>
-      <button type="button" class="close-btn" onclick="closeModal('split-modal')">✕</button>
+      <h2>🧾 Split Receipt Calculator</h2>
+      <button class="close-btn" onclick="closeModal('splitModal')">✕</button>
     </div>
-    <form onsubmit="saveSplitReceipt(event)">
-      <div class="form-group">
-        <label>Store / Vendor</label>
-        <input type="text" id="split-vendor" placeholder="e.g. Tractor Supply, Rural King" required />
+    <div class="field">
+      <label>Store / Vendor</label>
+      <input type="text" id="spVendor" placeholder="e.g. Tractor Supply" autocomplete="off" oninput="showVendorSuggestions(this.value, 'spVendorList', 'spVendor', false)">
+      <div class="autocomplete-list" id="spVendorList" style="display:none;"></div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="spDate">
       </div>
-      <div class="seg-row">
-        <div class="form-group">
-          <label>Date</label>
-          <input type="date" id="split-date" required />
-        </div>
-        <div class="form-group">
-          <label>Total Sales Tax ($)</label>
-          <input type="number" id="split-tax" step="0.01" min="0" value="0.00" oninput="updateSplitPreview()" required />
-        </div>
+      <div class="field">
+        <label>Total Sales Tax ($)</label>
+        <input type="number" step="0.01" id="spTax" value="0.00" oninput="updateSplitTotals()">
       </div>
-
-      <div class="form-group">
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="field">
         <label>Payment Method</label>
-        <select id="split-pay">
-          <option value="Card">💳 Card</option>
-          <option value="Check">🏦 Check</option>
-          <option value="Cash">💵 Cash</option>
+        <select id="spPayMethod" onchange="toggleCheckNum('spPayMethod','spCheckWrap')">
+          <option value="Card">Card</option>
+          <option value="Check">Check #</option>
+          <option value="Cash">Cash</option>
         </select>
       </div>
-
-      <div class="form-group">
-        <label>Shared Receipt Photo</label>
-        <div class="receipt-box">
-          <div class="receipt-actions">
-            <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('split-cam-input').click()">📷 Take Snapshot</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('split-gal-input').click()">🖼️ Attach Photo</button>
-          </div>
-          <input type="file" id="split-cam-input" accept="image/*" capture="environment" style="display:none" onchange="handleSplitReceiptUpload(this)" />
-          <input type="file" id="split-gal-input" accept="image/*" style="display:none" onchange="handleSplitReceiptUpload(this)" />
-          <div id="split-receipt-preview" class="receipt-preview-wrap" style="display:none;">
-            <img id="split-receipt-img" src="" alt="Split receipt preview" />
-            <div style="margin-top:6px;">
-              <button type="button" class="btn btn-danger btn-sm" onclick="removeSplitReceipt()">🗑️ Remove Photo</button>
-            </div>
-          </div>
-        </div>
+      <div class="field" id="spCheckWrap" style="display:none;">
+        <label>Check Number</label>
+        <input type="text" id="spCheckNum" placeholder="e.g. 1043">
       </div>
-
-      <label>Category Subtotals (Pre-Tax)</label>
-      <div id="split-rows"></div>
-      <button type="button" class="btn btn-outline btn-sm" style="width:100%; margin-bottom:12px;" onclick="addSplitRow()">＋ Add Another Category</button>
-
-      <div id="split-summary-box" style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:10px; margin-bottom:12px; font-size:0.86rem;"></div>
-
-      <button type="submit" class="btn btn-accent" style="width:100%;">💾 Save Split Entries to JC²</button>
-    </form>
+    </div>
+    <div class="field">
+      <label>Shared Receipt Photo</label>
+      <div class="photo-box">
+        <div class="photo-btns">
+          <label class="btn-sm" style="cursor:pointer;">📷 Take Snapshot<input type="file" accept="image/*" capture="environment" style="display:none" onchange="handlePhotoUpload(event, 'split')"></label>
+          <label class="btn-sm" style="cursor:pointer;">🖼️ Attach Photo<input type="file" accept="image/*" style="display:none" onchange="handlePhotoUpload(event, 'split')"></label>
+        </div>
+        <img id="splitPhotoPreview" class="preview-img" style="display:none;">
+      </div>
+    </div>
+    <label style="font-size:12px; font-weight:700; color:var(--muted); display:block; margin-bottom:6px;">Category Subtotals (Pre-Tax)</label>
+    <div id="splitRows"></div>
+    <button type="button" class="btn-sm" style="width:100%; margin-bottom:10px;" onclick="addSplitRow()">＋ Add Category Line</button>
+    <div class="notice-box" id="splitSummaryBox">Subtotal: $0.00 | Tax: $0.00 | Final Total: $0.00</div>
+    <button class="btn-split" style="width:100%;" onclick="saveSplitReceipt()">Save All Split Entries</button>
   </div>
 </div>
 
-<!-- MODAL: EQUIPMENT SERVICE -->
-<div id="equip-modal" class="modal-backdrop">
+<!-- EQUIPMENT SERVICE MODAL -->
+<div class="modal-backdrop" id="equipModal">
   <div class="modal">
     <div class="modal-header">
-      <h2 id="equip-modal-title">Log Equipment Service</h2>
-      <button type="button" class="close-btn" onclick="closeModal('equip-modal')">✕</button>
+      <h2 id="equipModalTitle">Log Equipment Service</h2>
+      <button class="close-btn" onclick="closeModal('equipModal')">✕</button>
     </div>
-    <form onsubmit="saveEquipLog(event)">
-      <input type="hidden" id="equip-edit-id" />
-      <div class="form-group">
-        <label>Machine / Equipment</label>
-        <select id="equip-machine">
-          <option value="John Deere 4300">John Deere 4300</option>
-          <option value="John Deere 450B">John Deere 450B</option>
-          <option value="Hesston 530 Baler">Hesston 530 Baler</option>
-          <option value="Drum Cutter / Hay Tedder">Drum Cutter / Hay Tedder</option>
-          <option value="Other Farm Equipment">Other Farm Equipment</option>
-        </select>
+    <input type="hidden" id="editEquipId">
+    <div class="field">
+      <label>Machine / Implement</label>
+      <input type="text" id="eqMachine" list="machineOptions" placeholder="Select or type machine">
+      <datalist id="machineOptions">
+        <option value="John Deere 4300">
+        <option value="John Deere 450B">
+        <option value="Hesston 530 Baler">
+        <option value="Drum Cutter">
+        <option value="Hay Tedder">
+      </datalist>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="eqDate">
       </div>
-      <div class="seg-row">
-        <div class="form-group">
-          <label>Date</label>
-          <input type="date" id="equip-date" required />
-        </div>
-        <div class="form-group">
-          <label>Engine / Machine Hours</label>
-          <input type="number" id="equip-hours" step="0.1" placeholder="e.g. 1245.5" />
-        </div>
+      <div class="field">
+        <label>Engine / Machine Hours</label>
+        <input type="text" id="eqHours" placeholder="e.g. 1420 hrs">
       </div>
-      <div class="form-group">
-        <label>Service Type</label>
-        <select id="equip-type">
-          <option value="Oil & Filter Change">Oil & Filter Change</option>
-          <option value="Hydraulic Service / Hose">Hydraulic Service / Hose</option>
-          <option value="Part Replacement">Part Replacement</option>
-          <option value="Greasing & Belt Check">Greasing & Belt Check</option>
-          <option value="Major Repair">Major Repair</option>
-        </select>
+    </div>
+    <div class="field">
+      <label>Service Type</label>
+      <select id="eqType">
+        <option value="Oil & Filter Change">Oil & Filter Change</option>
+        <option value="Hydraulics / Fluid">Hydraulics / Fluid</option>
+        <option value="Parts & Repair">Parts & Repair</option>
+        <option value="Greasing / Routine Check">Greasing / Routine Check</option>
+      </select>
+    </div>
+    <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:10px;">
+      <div class="field">
+        <label>Part Numbers / Filters</label>
+        <input type="text" id="eqParts" placeholder="e.g. YZ81164, 15W-40">
       </div>
-      <div class="seg-row">
-        <div class="form-group">
-          <label>Parts / Filter Numbers</label>
-          <input type="text" id="equip-parts" placeholder="e.g. RE59754, Hy-Gard" />
-        </div>
-        <div class="form-group">
-          <label>Service Cost ($)</label>
-          <input type="number" id="equip-cost" step="0.01" min="0" value="0.00" />
-        </div>
+      <div class="field">
+        <label>Parts Cost ($)</label>
+        <input type="number" step="0.01" id="eqCost" placeholder="0.00">
       </div>
-      <div class="form-group">
-        <label>Notes</label>
-        <textarea id="equip-notes" rows="2" placeholder="Details of service or repair"></textarea>
-      </div>
-      <button type="submit" class="btn btn-primary" style="width:100%;">💾 Save Service Log</button>
-    </form>
+    </div>
+    <div class="field">
+      <label>Notes</label>
+      <input type="text" id="eqNotes" placeholder="Details of work done">
+    </div>
+    <div class="field" id="eqAutoExpWrap">
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
+        <input type="checkbox" id="eqSyncExp" checked style="width:auto;">
+        Also log cost under 🔧 Repairs & Maintenance
+      </label>
+    </div>
+    <button class="btn-main" style="width:100%;" onclick="saveEquipLog()">Save Service Log</button>
   </div>
 </div>
 
-<!-- MODAL: ICLOUD SYNC -->
-<div id="sync-modal" class="modal-backdrop">
+<!-- GOOGLE DRIVE SYNC SETTINGS MODAL -->
+<div class="modal-backdrop" id="syncModal">
   <div class="modal">
     <div class="modal-header">
-      <h2>🔄 iCloud Drive Sync</h2>
-      <button type="button" class="close-btn" onclick="closeModal('sync-modal')">✕</button>
+      <h2>☁️ Google Drive Automatic Sync</h2>
+      <button class="close-btn" onclick="closeModal('syncModal')">✕</button>
     </div>
-    <p style="font-size:0.88rem; color:var(--muted); margin-top:0;">
-      Save <strong>JC2_Farm_Backup.json</strong> into your <strong>iCloud Drive → JC2 Farm</strong> folder to sync between your iPhone and MacBook Pro.
-    </p>
-    <button type="button" class="btn btn-primary" style="width:100%; margin-bottom:14px;" onclick="exportBackupJSON()">
-      ☁️ Save Backup to iCloud / Share
-    </button>
-
-    <div style="border-top:1px solid var(--border); padding-top:14px;">
-      <label>Load Backup from iCloud Drive (.json)</label>
-      <div class="seg-row" style="margin-bottom:10px;">
-        <button type="button" id="merge-mode-btn" class="seg-btn active" onclick="setSyncMode('merge')">✨ Smart Merge (Keep Both)</button>
-        <button type="button" id="replace-mode-btn" class="seg-btn" onclick="setSyncMode('replace')">♻️ Full Replace</button>
-      </div>
-      <input type="file" id="import-json-input" accept=".json,application/json" onchange="importBackupJSON(this)" />
+    <div class="notice-box">
+      Connect your Google Apps Script Web App URL once. Every entry syncs automatically between your iPhone and MacBook Pro, and receipt photos save directly to your <strong>12 GB Google Drive</strong> (<code>JC2 Receipts</code> folder).
     </div>
-  </div>
-</div>
-
-<!-- MODAL: FULL RECEIPT VIEWER -->
-<div id="photo-modal" class="modal-backdrop" onclick="closeModal('photo-modal')">
-  <div class="modal" style="text-align:center;" onclick="event.stopPropagation()">
-    <div class="modal-header">
-      <h2>🧾 Receipt Photo</h2>
-      <button type="button" class="close-btn" onclick="closeModal('photo-modal')">✕</button>
+    <div class="field">
+      <label>Google Apps Script Web App URL</label>
+      <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
     </div>
-    <img id="full-photo-img" src="" style="max-width:100%; max-height:72vh; border-radius:12px;" alt="Full receipt" />
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
+      <button class="btn-main" onclick="saveGasUrl()">Save & Sync Now</button>
+      <button class="btn-sm" onclick="pullFromCloud(true)">🔄 Refresh from Cloud</button>
+    </div>
+    <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;">
+    <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:8px;">Local Backup Options</div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button class="btn-sm" onclick="downloadJsonBackup()">📤 Download JSON Backup</button>
+      <label class="btn-sm" style="text-align:center; cursor:pointer;">📥 Restore JSON<input type="file" accept=".json" style="display:none" onchange="restoreJsonBackup(event)"></label>
+    </div>
   </div>
 </div>
 
 <script>
-  const EXPENSE_CATS = [
-    { id: 'Feed & Minerals', label: '🌾 Feed & Minerals', line: 'Line 16 — Feed' },
-    { id: 'Hay & Forage', label: '🌿 Hay & Forage', line: 'Line 16 — Feed' },
-    { id: 'Vet & Medicine', label: '💉 Vet & Medicine', line: 'Line 31 — Veterinary, breeding & medicine' },
-    { id: 'Pasture & Seed', label: '🌱 Pasture, Seed & Fertilizer', line: 'Line 17/26 — Fertilizers, lime & seeds' },
-    { id: 'Fencing & Supplies', label: '🚧 Fencing & Farm Supplies', line: 'Line 28 — Supplies' },
-    { id: 'Fuel & Oil', label: '⛽ Fuel, Diesel & Oil', line: 'Line 19 — Gasoline, fuel & oil' },
-    { id: 'Repairs & Maintenance', label: '🔧 Repairs & Maintenance', line: 'Line 25 — Repairs & maintenance' },
-    { id: 'Equipment Purchases', label: '🚜 Equipment Purchases', line: 'Line 14 / Form 4562 — Equipment & depreciation' },
-    { id: 'Other Farm Expense', label: '📦 Other Farm Expense', line: 'Line 32 — Other expenses' }
-  ];
+const EXPENSE_CATS = [
+  "Feed & Minerals",
+  "Hay & Forage",
+  "Vet & Medicine",
+  "Pasture & Seed",
+  "Fencing & Supplies",
+  "Fuel & Oil",
+  "Repairs & Maintenance",
+  "Equipment Purchases"
+];
+const INCOME_CATS = ["Cattle Sales", "Hay Sales", "Other Farm Income"];
 
-  const INCOME_CATS = [
-    { id: 'Cattle Sales', label: '🐄 Cattle Sales', line: 'Line 2 — Sales of livestock & produce raised' },
-    { id: 'Hay Sales', label: '🌾 Hay Sales', line: 'Line 2 — Sales of livestock & produce raised' },
-    { id: 'Other Farm Income', label: '💵 Other Farm Income', line: 'Line 8 — Other farm income' }
-  ];
+const SCHEDULE_F_MAP = {
+  "Cattle Sales": "Line 2 — Sales of livestock, produce, grains",
+  "Hay Sales": "Line 2 — Sales of livestock, produce, grains",
+  "Other Farm Income": "Line 8 — Other farm income",
+  "Feed & Minerals": "Line 16 — Feed",
+  "Hay & Forage": "Line 16 — Feed",
+  "Pasture & Seed": "Line 17 & 26 — Fertilizers, lime & seeds",
+  "Fuel & Oil": "Line 19 — Gasoline, fuel, and oil",
+  "Repairs & Maintenance": "Line 25 — Repairs and maintenance",
+  "Equipment Purchases": "Line 14 / Form 4562 — Equipment & depreciation",
+  "Fencing & Supplies": "Line 28 — Supplies",
+  "Vet & Medicine": "Line 31 — Veterinary, breeding, and medicine"
+};
 
-  let state = {
-    transactions: [],
-    equipmentLogs: []
+let state = {
+  transactions: [],
+  equipmentLogs: [],
+  gasUrl: ""
+};
+let currentFilter = "ALL";
+let currentEntryType = "expense";
+let tempSinglePhoto = "";
+let tempSplitPhoto = "";
+
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem("jc2_farm_data");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state.transactions = (parsed.transactions || []).map(t => ({
+        ...t,
+        id: String(t.id),
+        category: t.category === "Equipment & Maintenance" ? "Repairs & Maintenance" : t.category
+      }));
+      state.equipmentLogs = (parsed.equipmentLogs || []).map(l => ({ ...l, id: String(l.id) }));
+    }
+    state.gasUrl = localStorage.getItem("jc2_gas_url") || "";
+  } catch (e) { console.error(e); }
+}
+
+function saveLocal() {
+  try {
+    localStorage.setItem("jc2_farm_data", JSON.stringify({
+      transactions: state.transactions,
+      equipmentLogs: state.equipmentLogs
+    }));
+  } catch (e) {
+    alert("Browser storage is full. Connect Google Drive Sync in the top right so photos save to your 12 GB Google Drive!");
+  }
+}
+
+function updateSyncBadge(text) {
+  document.getElementById("syncStatusText").textContent = text;
+}
+
+async function pullFromCloud(showAlert) {
+  if (!state.gasUrl) {
+    updateSyncBadge("☁️ Setup Sync");
+    return;
+  }
+  updateSyncBadge("🔄 Syncing...");
+  try {
+    const res = await fetch(state.gasUrl);
+    const data = await res.json();
+    if (Array.isArray(data.transactions)) {
+      const cloudMap = new Map();
+      state.transactions.forEach(t => cloudMap.set(String(t.id), t));
+      data.transactions.forEach(t => cloudMap.set(String(t.id), { ...t, id: String(t.id) }));
+      state.transactions = Array.from(cloudMap.values()).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    }
+    if (Array.isArray(data.equipmentLogs)) {
+      const eqMap = new Map();
+      state.equipmentLogs.forEach(l => eqMap.set(String(l.id), l));
+      data.equipmentLogs.forEach(l => eqMap.set(String(l.id), { ...l, id: String(l.id) }));
+      state.equipmentLogs = Array.from(eqMap.values()).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    }
+    saveLocal();
+    renderAll();
+    updateSyncBadge("☁️ Synced");
+    if (showAlert) alert("Synced with your Google Drive!");
+  } catch (err) {
+    updateSyncBadge("⚠️ Offline");
+    if (showAlert) alert("Could not reach Google Drive right now. Changes are saved locally.");
+  }
+}
+
+async function pushToCloud(payload) {
+  if (!state.gasUrl) return null;
+  updateSyncBadge("🔄 Saving...");
+  try {
+    const res = await fetch(state.gasUrl, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+    const out = await res.json();
+    updateSyncBadge("☁️ Synced");
+    return out;
+  } catch (err) {
+    updateSyncBadge("⚠️ Sync Pending");
+    return null;
+  }
+}
+
+function openSyncModal() {
+  document.getElementById("gasUrlInput").value = state.gasUrl;
+  document.getElementById("syncModal").classList.add("open");
+}
+
+async function saveGasUrl() {
+  const url = document.getElementById("gasUrlInput").value.trim();
+  state.gasUrl = url;
+  localStorage.setItem("jc2_gas_url", url);
+  closeModal("syncModal");
+  if (url) {
+    for (const t of state.transactions) {
+      await pushToCloud({ action: "saveTx", item: t });
+    }
+    for (const l of state.equipmentLogs) {
+      await pushToCloud({ action: "saveEq", item: l });
+    }
+    await pullFromCloud(true);
+  } else {
+    updateSyncBadge("☁️ Setup Sync");
+  }
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  document.getElementById("sec-" + tab).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  renderAll();
+}
+
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+  el.classList.add("active");
+  renderTransactions();
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+function toggleCheckNum(selId, wrapId) {
+  const v = document.getElementById(selId).value;
+  document.getElementById(wrapId).style.display = v === "Check" ? "block" : "none";
+}
+
+function setEntryType(type) {
+  currentEntryType = type;
+  document.getElementById("btnTypeExp").className = "type-btn" + (type === "expense" ? " active-exp" : "");
+  document.getElementById("btnTypeInc").className = "type-btn" + (type === "income" ? " active-inc" : "");
+  const sel = document.getElementById("txCategory");
+  const cats = type === "expense" ? EXPENSE_CATS : INCOME_CATS;
+  sel.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join("");
+}
+
+function openEntryModal(editId) {
+  document.getElementById("txVendorList").style.display = "none";
+  if (editId) {
+    const t = state.transactions.find(x => String(x.id) === String(editId));
+    if (!t) return;
+    document.getElementById("entryModalTitle").textContent = "✏️ Edit Entry";
+    document.getElementById("editTxId").value = String(t.id);
+    setEntryType(t.type || "expense");
+    document.getElementById("txCategory").value = t.category;
+    document.getElementById("txVendor").value = t.vendor || "";
+    document.getElementById("txAmount").value = t.amount;
+    document.getElementById("txDate").value = t.date || new Date().toISOString().slice(0,10);
+    document.getElementById("txPayMethod").value = t.paymentMethod || "Card";
+    toggleCheckNum("txPayMethod", "txCheckWrap");
+    document.getElementById("txCheckNum").value = t.checkNum || "";
+    document.getElementById("txNoReceipt").checked = !!t.noReceipt;
+    document.getElementById("txNotes").value = t.notes || "";
+    tempSinglePhoto = t.receipt || "";
+    updateSinglePhotoUI();
+  } else {
+    document.getElementById("entryModalTitle").textContent = "New Entry";
+    document.getElementById("editTxId").value = "";
+    setEntryType("expense");
+    document.getElementById("txVendor").value = "";
+    document.getElementById("txAmount").value = "";
+    document.getElementById("txDate").value = new Date().toISOString().slice(0,10);
+    document.getElementById("txPayMethod").value = "Card";
+    toggleCheckNum("txPayMethod", "txCheckWrap");
+    document.getElementById("txCheckNum").value = "";
+    document.getElementById("txNoReceipt").checked = false;
+    document.getElementById("txNotes").value = "";
+    tempSinglePhoto = "";
+    updateSinglePhotoUI();
+  }
+  document.getElementById("entryModal").classList.add("open");
+}
+
+function updateSinglePhotoUI() {
+  const img = document.getElementById("singlePhotoPreview");
+  const linkWrap = document.getElementById("singleDriveLinkWrap");
+  const remBtn = document.getElementById("btnRemovePhoto");
+  if (!tempSinglePhoto) {
+    img.style.display = "none";
+    linkWrap.style.display = "none";
+    remBtn.style.display = "none";
+  } else if (tempSinglePhoto.startsWith("http")) {
+    img.style.display = "none";
+    linkWrap.style.display = "block";
+    document.getElementById("singleDriveLink").href = tempSinglePhoto;
+    remBtn.style.display = "inline-block";
+  } else {
+    img.src = tempSinglePhoto;
+    img.style.display = "block";
+    linkWrap.style.display = "none";
+    remBtn.style.display = "inline-block";
+  }
+}
+
+function clearSinglePhoto() {
+  tempSinglePhoto = "";
+  updateSinglePhotoUI();
+}
+
+function compressImage(file, callback) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement("canvas");
+      const maxW = 1000;
+      const scale = img.width > maxW ? maxW / img.width : 1;
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      callback(canvas.toDataURL("image/jpeg", 0.72));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function handlePhotoUpload(event, mode) {
+  const file = event.target.files[0];
+  if (!file) return;
+  compressImage(file, dataUrl => {
+    if (mode === "single") {
+      tempSinglePhoto = dataUrl;
+      document.getElementById("txNoReceipt").checked = false;
+      updateSinglePhotoUI();
+    } else {
+      tempSplitPhoto = dataUrl;
+      const prev = document.getElementById("splitPhotoPreview");
+      prev.src = dataUrl;
+      prev.style.display = "block";
+    }
+  });
+}
+
+async function saveTransaction() {
+  const amount = parseFloat(document.getElementById("txAmount").value);
+  const vendor = document.getElementById("txVendor").value.trim() || "Farm Entry";
+  if (isNaN(amount) || amount <= 0) {
+    alert("Please enter a valid amount.");
+    return;
+  }
+  const editId = document.getElementById("editTxId").value;
+  const item = {
+    id: editId ? String(editId) : String(Date.now()),
+    type: currentEntryType,
+    category: document.getElementById("txCategory").value,
+    vendor,
+    amount,
+    date: document.getElementById("txDate").value || new Date().toISOString().slice(0,10),
+    paymentMethod: document.getElementById("txPayMethod").value,
+    checkNum: document.getElementById("txCheckNum").value.trim(),
+    noReceipt: document.getElementById("txNoReceipt").checked,
+    receipt: tempSinglePhoto,
+    notes: document.getElementById("txNotes").value.trim()
   };
 
-  let activeFilter = 'All';
-  let currentEntryType = 'expense';
-  let currentPayMethod = 'Card';
-  let currentReceiptData = '';
-  let splitReceiptData = '';
-  let syncMode = 'merge';
+  if (editId) {
+    const idx = state.transactions.findIndex(x => String(x.id) === String(editId));
+    if (idx > -1) state.transactions[idx] = item;
+  } else {
+    state.transactions.unshift(item);
+  }
+  saveLocal();
+  renderAll();
+  closeModal("entryModal");
 
-  function loadState() {
-    try {
-      const raw = localStorage.getItem('jc2_farm_data');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        state.transactions = Array.isArray(parsed.transactions) ? parsed.transactions : [];
-        state.equipmentLogs = Array.isArray(parsed.equipmentLogs) ? parsed.equipmentLogs : [];
-        state.transactions.forEach(t => {
-          if (t.category === 'Equipment & Maintenance') t.category = 'Repairs & Maintenance';
-        });
-      }
-    } catch (e) {
-      console.error(e);
+  if (state.gasUrl) {
+    const cloudRes = await pushToCloud({ action: "saveTx", item });
+    if (cloudRes && cloudRes.receiptUrl) {
+      item.receipt = cloudRes.receiptUrl;
+      saveLocal();
+      renderAll();
     }
   }
+}
 
-  function saveState() {
-    try {
-      localStorage.setItem('jc2_farm_data', JSON.stringify(state));
-    } catch (e) {
-      alert('Storage is full—try exporting an iCloud backup and removing older large photos.');
+async function deleteTransaction(id) {
+  if (!confirm("Delete this entry?")) return;
+  state.transactions = state.transactions.filter(x => String(x.id) !== String(id));
+  saveLocal();
+  renderAll();
+  if (state.gasUrl) await pushToCloud({ action: "deleteTx", id: String(id) });
+}
+
+function showVendorSuggestions(query, listId, inputId, autoCat) {
+  const listEl = document.getElementById(listId);
+  const q = query.trim().toLowerCase();
+  const counts = {};
+  const lastCat = {};
+  state.transactions.forEach(t => {
+    if (!t.vendor) return;
+    counts[t.vendor] = (counts[t.vendor] || 0) + 1;
+    lastCat[t.vendor] = { type: t.type, category: t.category };
+  });
+  const matches = Object.keys(counts)
+    .filter(v => !q || v.toLowerCase().includes(q))
+    .sort((a, b) => counts[b] - counts[a])
+    .slice(0, 6);
+
+  if (!matches.length) {
+    listEl.style.display = "none";
+    return;
+  }
+  listEl.innerHTML = matches.map(m => `<div class="autocomplete-item" onclick="selectVendor('${m.replace(/'/g,"\'")}','${listId}','${inputId}',${autoCat})">${m}</div>`).join("");
+  listEl.style.display = "block";
+}
+
+function selectVendor(name, listId, inputId, autoCat) {
+  document.getElementById(inputId).value = name;
+  document.getElementById(listId).style.display = "none";
+  if (autoCat) {
+    const found = state.transactions.find(t => t.vendor === name);
+    if (found) {
+      setEntryType(found.type);
+      document.getElementById("txCategory").value = found.category;
     }
   }
+}
 
-  function compressImage(file, callback) {
-    const reader = new FileReader();
-    reader.onload = function(ev) {
-      const img = new Image();
-      img.onload = function() {
-        const canvas = document.createElement('canvas');
-        const maxW = 1100;
-        let w = img.width;
-        let h = img.height;
-        if (w > maxW) {
-          h = Math.round((h * maxW) / w);
-          w = maxW;
-        }
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-        callback(canvas.toDataURL('image/jpeg', 0.72));
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
+function openSplitModal() {
+  document.getElementById("spVendor").value = "";
+  document.getElementById("spDate").value = new Date().toISOString().slice(0,10);
+  document.getElementById("spTax").value = "0.00";
+  document.getElementById("spPayMethod").value = "Card";
+  toggleCheckNum("spPayMethod", "spCheckWrap");
+  document.getElementById("spCheckNum").value = "";
+  tempSplitPhoto = "";
+  document.getElementById("splitPhotoPreview").style.display = "none";
+  document.getElementById("splitRows").innerHTML = "";
+  addSplitRow();
+  addSplitRow();
+  updateSplitTotals();
+  document.getElementById("splitModal").classList.add("open");
+}
 
-  function triggerCamera() {
-    const inp = document.getElementById('camera-input');
-    inp.value = '';
-    inp.click();
-  }
+function addSplitRow() {
+  const div = document.createElement("div");
+  div.className = "split-row";
+  div.innerHTML = `
+    <div class="split-grid">
+      <select class="sp-cat">${EXPENSE_CATS.map(c => `<option value="${c}">${c}</option>`).join("")}</select>
+      <input type="number" step="0.01" class="sp-amt" placeholder="Pre-tax $" oninput="updateSplitTotals()">
+      <button type="button" class="btn-sm danger" onclick="this.closest('.split-row').remove(); updateSplitTotals();">✕</button>
+    </div>
+  `;
+  document.getElementById("splitRows").appendChild(div);
+}
 
-  function triggerGallery() {
-    const inp = document.getElementById('gallery-input');
-    inp.value = '';
-    inp.click();
-  }
+function updateSplitTotals() {
+  let sub = 0;
+  document.querySelectorAll(".sp-amt").forEach(inp => {
+    const v = parseFloat(inp.value);
+    if (!isNaN(v) && v > 0) sub += v;
+  });
+  const tax = parseFloat(document.getElementById("spTax").value) || 0;
+  document.getElementById("splitSummaryBox").textContent =
+    `Subtotal: $${sub.toFixed(2)} | Sales Tax: $${tax.toFixed(2)} | Final Total: $${(sub + tax).toFixed(2)}`;
+}
 
-  function handleReceiptUpload(input) {
-    if (!input.files || !input.files[0]) return;
-    compressImage(input.files[0], function(dataUrl) {
-      currentReceiptData = dataUrl;
-      document.getElementById('entry-receipt-img').src = dataUrl;
-      document.getElementById('entry-receipt-preview').style.display = 'block';
-      document.getElementById('entry-no-receipt').checked = false;
-    });
-  }
+async function saveSplitReceipt() {
+  const vendor = document.getElementById("spVendor").value.trim() || "Split Store Run";
+  const date = document.getElementById("spDate").value || new Date().toISOString().slice(0,10);
+  const totalTax = parseFloat(document.getElementById("spTax").value) || 0;
+  const paymentMethod = document.getElementById("spPayMethod").value;
+  const checkNum = document.getElementById("spCheckNum").value.trim();
 
-  function removeEntryReceipt() {
-    currentReceiptData = '';
-    document.getElementById('entry-receipt-img').src = '';
-    document.getElementById('entry-receipt-preview').style.display = 'none';
-  }
-
-  function handleSplitReceiptUpload(input) {
-    if (!input.files || !input.files[0]) return;
-    compressImage(input.files[0], function(dataUrl) {
-      splitReceiptData = dataUrl;
-      document.getElementById('split-receipt-img').src = dataUrl;
-      document.getElementById('split-receipt-preview').style.display = 'block';
-    });
-  }
-
-  function removeSplitReceipt() {
-    splitReceiptData = '';
-    document.getElementById('split-receipt-img').src = '';
-    document.getElementById('split-receipt-preview').style.display = 'none';
-  }
-
-  function setEntryType(type) {
-    currentEntryType = type;
-    document.getElementById('type-expense').classList.toggle('active', type === 'expense');
-    document.getElementById('type-income').classList.toggle('active', type === 'income');
-    const sel = document.getElementById('entry-category');
-    const list = type === 'expense' ? EXPENSE_CATS : INCOME_CATS;
-    sel.innerHTML = list.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
-  }
-
-  function setPayMethod(method) {
-    currentPayMethod = method;
-    document.querySelectorAll('.pay-btn').forEach(b => {
-      b.classList.toggle('active', b.dataset.pay === method);
-    });
-    document.getElementById('entry-check-num').style.display = method === 'Check' ? 'block' : 'none';
-  }
-
-  function openEntryModal(editId) {
-    document.getElementById('entry-form').reset();
-    document.getElementById('vendor-suggestions').style.display = 'none';
-    removeEntryReceipt();
-
-    if (editId !== undefined && editId !== null && editId !== '') {
-      const tx = state.transactions.find(t => String(t.id) === String(editId));
-      if (!tx) return;
-      document.getElementById('entry-modal-title').textContent = '✏️ Edit Entry / Add Receipt';
-      document.getElementById('edit-id').value = String(tx.id);
-      setEntryType(tx.type || 'expense');
-      document.getElementById('entry-category').value = tx.category;
-      document.getElementById('entry-vendor').value = tx.vendor || '';
-      document.getElementById('entry-amount').value = Number(tx.amount).toFixed(2);
-      document.getElementById('entry-date').value = tx.date || todayISO();
-      setPayMethod(tx.paymentMethod || 'Card');
-      document.getElementById('entry-check-num').value = tx.checkNum || '';
-      document.getElementById('entry-no-receipt').checked = !!tx.noReceipt;
-      document.getElementById('entry-notes').value = tx.notes || '';
-      if (tx.receipt) {
-        currentReceiptData = tx.receipt;
-        document.getElementById('entry-receipt-img').src = tx.receipt;
-        document.getElementById('entry-receipt-preview').style.display = 'block';
-      }
-    } else {
-      document.getElementById('entry-modal-title').textContent = 'New JC² Entry';
-      document.getElementById('edit-id').value = '';
-      setEntryType('expense');
-      setPayMethod('Card');
-      document.getElementById('entry-date').value = todayISO();
+  const rows = [];
+  let subSum = 0;
+  document.querySelectorAll("#splitRows .split-row").forEach(r => {
+    const cat = r.querySelector(".sp-cat").value;
+    const amt = parseFloat(r.querySelector(".sp-amt").value);
+    if (!isNaN(amt) && amt > 0) {
+      rows.push({ cat, amt });
+      subSum += amt;
     }
-    document.getElementById('entry-modal').classList.add('open');
+  });
+  if (!rows.length) {
+    alert("Enter at least one category amount.");
+    return;
   }
 
-  function saveEntry(e) {
-    e.preventDefault();
-    const editId = document.getElementById('edit-id').value;
+  closeModal("splitModal");
+  let sharedReceipt = tempSplitPhoto;
+
+  for (let i = 0; i < rows.length; i++) {
+    const shareTax = subSum > 0 ? (rows[i].amt / subSum) * totalTax : 0;
+    const finalAmt = Math.round((rows[i].amt + shareTax) * 100) / 100;
     const item = {
-      id: editId ? editId : 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-      type: currentEntryType,
-      category: document.getElementById('entry-category').value,
-      vendor: document.getElementById('entry-vendor').value.trim(),
-      amount: parseFloat(document.getElementById('entry-amount').value) || 0,
-      date: document.getElementById('entry-date').value,
-      paymentMethod: currentPayMethod,
-      checkNum: currentPayMethod === 'Check' ? document.getElementById('entry-check-num').value.trim() : '',
-      noReceipt: document.getElementById('entry-no-receipt').checked,
-      receipt: currentReceiptData,
-      notes: document.getElementById('entry-notes').value.trim()
+      id: String(Date.now() + i),
+      type: "expense",
+      category: rows[i].cat,
+      vendor,
+      amount: finalAmt,
+      date,
+      paymentMethod,
+      checkNum,
+      noReceipt: !sharedReceipt,
+      receipt: sharedReceipt,
+      notes: `Split ${i+1}/${rows.length} (Pre-tax $${rows[i].amt.toFixed(2)} + Tax $${shareTax.toFixed(2)})`
     };
-
-    if (editId) {
-      const idx = state.transactions.findIndex(t => String(t.id) === String(editId));
-      if (idx > -1) state.transactions[idx] = item;
-    } else {
-      state.transactions.unshift(item);
-    }
-
-    saveState();
-    closeModal('entry-modal');
+    state.transactions.unshift(item);
+    saveLocal();
     renderAll();
-  }
 
-  function deleteEntry(id) {
-    if (!confirm('Delete this entry?')) return;
-    state.transactions = state.transactions.filter(t => String(t.id) !== String(id));
-    saveState();
-    renderAll();
-  }
-
-  function showVendorSuggestions(query) {
-    const box = document.getElementById('vendor-suggestions');
-    const q = query.trim().toLowerCase();
-    const map = {};
-    state.transactions.forEach(t => {
-      if (!t.vendor) return;
-      const key = t.vendor.trim();
-      if (!map[key]) map[key] = { name: key, count: 0, lastCat: t.category, lastType: t.type };
-      map[key].count++;
-    });
-    const matches = Object.values(map)
-      .filter(v => !q || v.name.toLowerCase().includes(q))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 6);
-
-    if (!matches.length) {
-      box.style.display = 'none';
-      return;
-    }
-    box.innerHTML = matches.map(m => `
-      <div class="autocomplete-item" onclick="selectVendor('${escapeHtml(m.name)}', '${escapeHtml(m.lastType)}', '${escapeHtml(m.lastCat)}')">
-        <strong>${escapeHtml(m.name)}</strong>
-        <span style="color:var(--muted); font-size:0.8rem;">${escapeHtml(m.lastCat)}</span>
-      </div>
-    `).join('');
-    box.style.display = 'block';
-  }
-
-  function selectVendor(name, type, cat) {
-    document.getElementById('entry-vendor').value = name;
-    if (type) setEntryType(type);
-    if (cat) document.getElementById('entry-category').value = cat;
-    document.getElementById('vendor-suggestions').style.display = 'none';
-  }
-
-  /* Split Receipt */
-  function openSplitModal() {
-    document.getElementById('split-vendor').value = '';
-    document.getElementById('split-date').value = todayISO();
-    document.getElementById('split-tax').value = '0.00';
-    removeSplitReceipt();
-    const container = document.getElementById('split-rows');
-    container.innerHTML = '';
-    addSplitRow();
-    addSplitRow();
-    updateSplitPreview();
-    document.getElementById('split-modal').classList.add('open');
-  }
-
-  function addSplitRow() {
-    const container = document.getElementById('split-rows');
-    const div = document.createElement('div');
-    div.className = 'split-row';
-    div.innerHTML = `
-      <div class="split-row-grid">
-        <select class="split-cat" onchange="updateSplitPreview()">
-          ${EXPENSE_CATS.map(c => `<option value="${c.id}">${c.label}</option>`).join('')}
-        </select>
-        <input type="number" class="split-amt" step="0.01" min="0" placeholder="Subtotal $" oninput="updateSplitPreview()" required />
-        <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.split-row').remove(); updateSplitPreview();">✕</button>
-      </div>
-    `;
-    container.appendChild(div);
-  }
-
-  function getSplitItems() {
-    const rows = Array.from(document.querySelectorAll('#split-rows .split-row'));
-    const tax = parseFloat(document.getElementById('split-tax').value) || 0;
-    const raw = rows.map(r => ({
-      category: r.querySelector('.split-cat').value,
-      subtotal: parseFloat(r.querySelector('.split-amt').value) || 0
-    })).filter(x => x.subtotal > 0);
-    const subTotalSum = raw.reduce((s, x) => s + x.subtotal, 0);
-    return raw.map(x => {
-      const taxShare = subTotalSum > 0 ? (x.subtotal / subTotalSum) * tax : 0;
-      return {
-        category: x.category,
-        subtotal: x.subtotal,
-        taxShare: taxShare,
-        finalTotal: +(x.subtotal + taxShare).toFixed(2)
-      };
-    });
-  }
-
-  function updateSplitPreview() {
-    const items = getSplitItems();
-    const tax = parseFloat(document.getElementById('split-tax').value) || 0;
-    const grand = items.reduce((s, x) => s + x.finalTotal, 0);
-    const box = document.getElementById('split-summary-box');
-    if (!items.length) {
-      box.innerHTML = 'Enter pre-tax category subtotals above to preview proportional tax split.';
-      return;
-    }
-    box.innerHTML = items.map(i => `<div>• <strong>${escapeHtml(i.category)}:</strong> $${i.subtotal.toFixed(2)} + $${i.taxShare.toFixed(2)} tax = <strong>$${i.finalTotal.toFixed(2)}</strong></div>`).join('') +
-      `<div style="margin-top:6px; border-top:1px solid #bbf7d0; padding-top:4px;"><strong>Receipt Grand Total: $${grand.toFixed(2)}</strong> (Tax: $${tax.toFixed(2)})</div>`;
-  }
-
-  function saveSplitReceipt(e) {
-    e.preventDefault();
-    const items = getSplitItems();
-    if (!items.length) {
-      alert('Please enter at least one category amount.');
-      return;
-    }
-    const vendor = document.getElementById('split-vendor').value.trim();
-    const date = document.getElementById('split-date').value;
-    const pay = document.getElementById('split-pay').value;
-
-    items.forEach((it, idx) => {
-      state.transactions.unshift({
-        id: 'tx_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
-        type: 'expense',
-        category: it.category,
-        vendor: vendor,
-        amount: it.finalTotal,
-        date: date,
-        paymentMethod: pay,
-        checkNum: '',
-        noReceipt: !splitReceiptData,
-        receipt: splitReceiptData,
-        notes: `Split receipt (${idx + 1}/${items.length}) — Subtotal $${it.subtotal.toFixed(2)} + $${it.taxShare.toFixed(2)} sales tax`
-      });
-    });
-
-    saveState();
-    closeModal('split-modal');
-    renderAll();
-  }
-
-  /* Equipment Service */
-  function openEquipModal(editId) {
-    document.getElementById('equip-edit-id').value = '';
-    document.getElementById('equip-date').value = todayISO();
-    document.getElementById('equip-hours').value = '';
-    document.getElementById('equip-parts').value = '';
-    document.getElementById('equip-cost').value = '0.00';
-    document.getElementById('equip-notes').value = '';
-    document.getElementById('equip-modal-title').textContent = 'Log Equipment Service';
-
-    if (editId) {
-      const log = state.equipmentLogs.find(l => String(l.id) === String(editId));
-      if (log) {
-        document.getElementById('equip-modal-title').textContent = '✏️ Edit Service Log';
-        document.getElementById('equip-edit-id').value = String(log.id);
-        document.getElementById('equip-machine').value = log.machine;
-        document.getElementById('equip-date').value = log.date;
-        document.getElementById('equip-hours').value = log.hours || '';
-        document.getElementById('equip-type').value = log.serviceType;
-        document.getElementById('equip-parts').value = log.parts || '';
-        document.getElementById('equip-cost').value = Number(log.cost || 0).toFixed(2);
-        document.getElementById('equip-notes').value = log.notes || '';
-      }
-    }
-    document.getElementById('equip-modal').classList.add('open');
-  }
-
-  function saveEquipLog(e) {
-    e.preventDefault();
-    const editId = document.getElementById('equip-edit-id').value;
-    const item = {
-      id: editId ? editId : 'eq_' + Date.now(),
-      machine: document.getElementById('equip-machine').value,
-      date: document.getElementById('equip-date').value,
-      hours: document.getElementById('equip-hours').value,
-      serviceType: document.getElementById('equip-type').value,
-      parts: document.getElementById('equip-parts').value.trim(),
-      cost: parseFloat(document.getElementById('equip-cost').value) || 0,
-      notes: document.getElementById('equip-notes').value.trim()
-    };
-    if (editId) {
-      const idx = state.equipmentLogs.findIndex(l => String(l.id) === String(editId));
-      if (idx > -1) state.equipmentLogs[idx] = item;
-    } else {
-      state.equipmentLogs.unshift(item);
-    }
-    saveState();
-    closeModal('equip-modal');
-    renderEquipment();
-  }
-
-  function deleteEquipLog(id) {
-    if (!confirm('Delete this service log?')) return;
-    state.equipmentLogs = state.equipmentLogs.filter(l => String(l.id) !== String(id));
-    saveState();
-    renderEquipment();
-  }
-
-  /* Sync */
-  function openSyncModal() {
-    document.getElementById('sync-modal').classList.add('open');
-  }
-
-  function setSyncMode(mode) {
-    syncMode = mode;
-    document.getElementById('merge-mode-btn').classList.toggle('active', mode === 'merge');
-    document.getElementById('replace-mode-btn').classList.toggle('active', mode === 'replace');
-  }
-
-  async function exportBackupJSON() {
-    const jsonStr = JSON.stringify(state, null, 2);
-    const blob = new Blob([jsonStr], { type: 'application/json' });
-    const file = new File([blob], 'JC2_Farm_Backup.json', { type: 'application/json' });
-
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({
-          files: [file],
-          title: 'JC2 Farm Backup',
-          text: 'Save JC2_Farm_Backup.json to iCloud Drive -> JC2 Farm'
-        });
-        return;
-      } catch (err) {
-        if (err.name === 'AbortError') return;
-      }
-    }
-
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'JC2_Farm_Backup.json';
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function importBackupJSON(input) {
-    if (!input.files || !input.files[0]) return;
-    const reader = new FileReader();
-    reader.onload = function(ev) {
-      try {
-        const incoming = JSON.parse(ev.target.result);
-        const inTx = Array.isArray(incoming.transactions) ? incoming.transactions : [];
-        const inEq = Array.isArray(incoming.equipmentLogs) ? incoming.equipmentLogs : [];
-
-        if (syncMode === 'replace') {
-          state.transactions = inTx;
-          state.equipmentLogs = inEq;
-        } else {
-          const existingTxIds = new Set(state.transactions.map(t => String(t.id)));
-          inTx.forEach(t => {
-            if (!existingTxIds.has(String(t.id))) state.transactions.push(t);
-          });
-          const existingEqIds = new Set(state.equipmentLogs.map(l => String(l.id)));
-          inEq.forEach(l => {
-            if (!existingEqIds.has(String(l.id))) state.equipmentLogs.push(l);
-          });
-          state.transactions.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-        }
-        saveState();
+    if (state.gasUrl) {
+      const res = await pushToCloud({ action: "saveTx", item });
+      if (res && res.receiptUrl) {
+        sharedReceipt = res.receiptUrl;
+        item.receipt = sharedReceipt;
+        saveLocal();
         renderAll();
-        closeModal('sync-modal');
-        alert(`Sync complete! Total entries: ${state.transactions.length}`);
-      } catch (err) {
-        alert('Could not read that backup file. Please select JC2_Farm_Backup.json.');
       }
-      input.value = '';
-    };
-    reader.readAsText(input.files[0]);
-  }
-
-  function exportCSV() {
-    const headers = ['Date', 'Type', 'Category', 'IRS Schedule F Line', 'Store/Buyer', 'Amount', 'Payment Method', 'Check #', 'Receipt Status', 'Notes'];
-    const allCats = [...EXPENSE_CATS, ...INCOME_CATS];
-    const rows = state.transactions.map(t => {
-      const catObj = allCats.find(c => c.id === t.category);
-      const line = catObj ? catObj.line : '';
-      const recStatus = t.receipt ? 'Receipt Photo Attached' : (t.noReceipt ? 'No Receipt - Bank/Card Statement' : 'Not Attached');
-      return [
-        t.date || '',
-        t.type || '',
-        t.category || '',
-        line,
-        t.vendor || '',
-        Number(t.amount || 0).toFixed(2),
-        t.paymentMethod || 'Card',
-        t.checkNum || '',
-        recStatus,
-        (t.notes || '').replace(/\n/g, ' ')
-      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
-    });
-    const csv = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `JC2_ScheduleF_${todayISO()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  /* Rendering */
-  function renderAll() {
-    renderLedger();
-    renderEquipment();
-    renderTax();
-  }
-
-  function renderLedger() {
-    let inc = 0;
-    let exp = 0;
-    state.transactions.forEach(t => {
-      if (t.type === 'income') inc += Number(t.amount || 0);
-      else exp += Number(t.amount || 0);
-    });
-    const net = inc - exp;
-    document.getElementById('total-income').textContent = '$' + inc.toFixed(2);
-    document.getElementById('total-expense').textContent = '$' + exp.toFixed(2);
-    const netEl = document.getElementById('net-profit');
-    netEl.textContent = (net < 0 ? '-$' : '$') + Math.abs(net).toFixed(2);
-    netEl.className = 'val ' + (net >= 0 ? 'pos' : 'neg');
-
-    const filters = ['All', 'Income', 'Expenses', 'No Receipt Flagged', ...EXPENSE_CATS.map(c => c.id)];
-    document.getElementById('filter-chips').innerHTML = filters.map(f => `
-      <button type="button" class="chip ${activeFilter === f ? 'active' : ''}" onclick="setFilter('${escapeHtml(f)}')">${escapeHtml(f)}</button>
-    `).join('');
-
-    const filtered = state.transactions.filter(t => {
-      if (activeFilter === 'All') return true;
-      if (activeFilter === 'Income') return t.type === 'income';
-      if (activeFilter === 'Expenses') return t.type === 'expense';
-      if (activeFilter === 'No Receipt Flagged') return !!t.noReceipt && !t.receipt;
-      return t.category === activeFilter;
-    });
-
-    const listEl = document.getElementById('tx-list');
-    if (!filtered.length) {
-      listEl.innerHTML = `<div class="empty-state">No entries yet. Tap <strong>＋ Single Entry</strong> or <strong>🧾 Split Receipt</strong> to log a farm transaction.</div>`;
-      return;
     }
+  }
+}
 
-    listEl.innerHTML = filtered.map(t => {
-      const isInc = t.type === 'income';
-      const payText = t.paymentMethod === 'Check' && t.checkNum ? `Check #${escapeHtml(t.checkNum)}` : escapeHtml(t.paymentMethod || 'Card');
-      let receiptBadge = '';
-      if (t.receipt) {
-        receiptBadge = `<span class="badge badge-receipt" onclick="viewPhoto('${escapeHtml(t.id)}')">🧾 View Receipt</span>`;
-      } else if (t.noReceipt) {
-        receiptBadge = `<span class="badge badge-warn">⚠️ No Receipt (Statement)</span>`;
-      } else {
-        receiptBadge = `<span class="badge">No Photo</span>`;
-      }
+function openEquipModal(editId) {
+  if (editId) {
+    const l = state.equipmentLogs.find(x => String(x.id) === String(editId));
+    if (!l) return;
+    document.getElementById("equipModalTitle").textContent = "✏️ Edit Equipment Log";
+    document.getElementById("editEquipId").value = String(l.id);
+    document.getElementById("eqMachine").value = l.machine;
+    document.getElementById("eqDate").value = l.date;
+    document.getElementById("eqHours").value = l.hours || "";
+    document.getElementById("eqType").value = l.serviceType;
+    document.getElementById("eqParts").value = l.parts || "";
+    document.getElementById("eqCost").value = l.cost || "";
+    document.getElementById("eqNotes").value = l.notes || "";
+    document.getElementById("eqAutoExpWrap").style.display = "none";
+  } else {
+    document.getElementById("equipModalTitle").textContent = "Log Equipment Service";
+    document.getElementById("editEquipId").value = "";
+    document.getElementById("eqMachine").value = "John Deere 4300";
+    document.getElementById("eqDate").value = new Date().toISOString().slice(0,10);
+    document.getElementById("eqHours").value = "";
+    document.getElementById("eqType").value = "Oil & Filter Change";
+    document.getElementById("eqParts").value = "";
+    document.getElementById("eqCost").value = "";
+    document.getElementById("eqNotes").value = "";
+    document.getElementById("eqAutoExpWrap").style.display = "block";
+  }
+  document.getElementById("equipModal").classList.add("open");
+}
 
-      return `
-        <div class="tx-card">
-          <div class="tx-top">
-            <div>
-              <div class="tx-title">${escapeHtml(t.vendor || 'Farm Entry')}</div>
-              <div class="tx-cat">${escapeHtml(t.category)} • ${escapeHtml(t.date || '')}</div>
-            </div>
-            <div class="tx-amt ${isInc ? 'pos' : 'neg'}">${isInc ? '+' : '-'}$${Number(t.amount || 0).toFixed(2)}</div>
-          </div>
-          <div class="tx-meta">
-            <span class="badge">${payText}</span>
-            ${receiptBadge}
-          </div>
-          ${t.notes ? `<div class="tx-note">${escapeHtml(t.notes)}</div>` : ''}
-          <div class="tx-actions">
-            <button type="button" class="btn btn-outline btn-sm" onclick="openEntryModal('${escapeHtml(t.id)}')">✏️ Edit / Add Receipt</button>
-            <button type="button" class="btn btn-danger btn-sm" onclick="deleteEntry('${escapeHtml(t.id)}')">🗑️ Delete</button>
-          </div>
-        </div>
-      `;
-    }).join('');
+async function saveEquipLog() {
+  const editId = document.getElementById("editEquipId").value;
+  const cost = parseFloat(document.getElementById("eqCost").value) || 0;
+  const machine = document.getElementById("eqMachine").value.trim() || "Tractor";
+  const log = {
+    id: editId ? String(editId) : String(Date.now()),
+    machine,
+    date: document.getElementById("eqDate").value || new Date().toISOString().slice(0,10),
+    hours: document.getElementById("eqHours").value.trim(),
+    serviceType: document.getElementById("eqType").value,
+    parts: document.getElementById("eqParts").value.trim(),
+    cost,
+    notes: document.getElementById("eqNotes").value.trim()
+  };
+
+  if (editId) {
+    const idx = state.equipmentLogs.findIndex(x => String(x.id) === String(editId));
+    if (idx > -1) state.equipmentLogs[idx] = log;
+  } else {
+    state.equipmentLogs.unshift(log);
+    if (cost > 0 && document.getElementById("eqSyncExp").checked) {
+      const expItem = {
+        id: String(Date.now() + 1),
+        type: "expense",
+        category: "Repairs & Maintenance",
+        vendor: machine,
+        amount: cost,
+        date: log.date,
+        paymentMethod: "Card",
+        checkNum: "",
+        noReceipt: true,
+        receipt: "",
+        notes: `${log.serviceType} ${log.parts ? "(" + log.parts + ")" : ""}`
+      };
+      state.transactions.unshift(expItem);
+      if (state.gasUrl) await pushToCloud({ action: "saveTx", item: expItem });
+    }
+  }
+  saveLocal();
+  renderAll();
+  closeModal("equipModal");
+  if (state.gasUrl) await pushToCloud({ action: "saveEq", item: log });
+}
+
+async function deleteEquipLog(id) {
+  if (!confirm("Delete this equipment log?")) return;
+  state.equipmentLogs = state.equipmentLogs.filter(x => String(x.id) !== String(id));
+  saveLocal();
+  renderAll();
+  if (state.gasUrl) await pushToCloud({ action: "deleteEq", id: String(id) });
+}
+
+function renderTransactions() {
+  let inc = 0, exp = 0;
+  state.transactions.forEach(t => {
+    if (t.type === "income") inc += Number(t.amount || 0);
+    else exp += Number(t.amount || 0);
+  });
+  const net = inc - exp;
+  document.getElementById("totalIncVal").textContent = "$" + inc.toFixed(2);
+  document.getElementById("totalExpVal").textContent = "$" + exp.toFixed(2);
+  const netEl = document.getElementById("netProfitVal");
+  netEl.textContent = (net < 0 ? "-$" : "$") + Math.abs(net).toFixed(2);
+  netEl.style.color = net >= 0 ? "var(--income)" : "var(--danger)";
+
+  const filtered = state.transactions.filter(t => {
+    if (currentFilter === "ALL") return true;
+    if (currentFilter === "EXPENSE") return t.type === "expense";
+    if (currentFilter === "INCOME") return t.type === "income";
+    if (currentFilter === "NORECEIPT") return !!t.noReceipt;
+    return t.category === currentFilter;
+  });
+
+  const list = document.getElementById("txList");
+  if (!filtered.length) {
+    list.innerHTML = `<div class="tx-card" style="text-align:center; color:var(--muted);">No entries in this view yet.</div>`;
+    return;
   }
 
-  function renderEquipment() {
-    const el = document.getElementById('equip-list');
-    if (!state.equipmentLogs.length) {
-      el.innerHTML = `<div class="empty-state">No service logs yet. Track oil changes, hydraulic repairs, and hours for your <strong>John Deere 4300</strong>, <strong>450B</strong>, and <strong>Hesston 530 Baler</strong>.</div>`;
-      return;
+  list.innerHTML = filtered.map(t => {
+    const payLabel = t.paymentMethod === "Check" && t.checkNum ? `Check #${t.checkNum}` : (t.paymentMethod || "Card");
+    let receiptBadge = "";
+    if (t.receipt && t.receipt.startsWith("http")) {
+      receiptBadge = `<a href="${t.receipt}" target="_blank" class="badge badge-drive">🧾 View Receipt (Drive)</a>`;
+    } else if (t.receipt) {
+      receiptBadge = `<span class="badge badge-drive" onclick="viewLocalPhoto('${t.id}')">🧾 View Receipt</span>`;
+    } else if (t.noReceipt) {
+      receiptBadge = `<span class="badge badge-warn">⚠️ No Receipt (Statement)</span>`;
     }
-    el.innerHTML = state.equipmentLogs.map(l => `
-      <div class="equip-card">
+    return `
+      <div class="tx-card">
         <div class="tx-top">
           <div>
-            <div class="tx-title">${escapeHtml(l.machine)}</div>
-            <div class="tx-cat">${escapeHtml(l.serviceType)} • ${escapeHtml(l.date)} ${l.hours ? '• ' + escapeHtml(l.hours) + ' hrs' : ''}</div>
+            <div class="tx-vendor">${t.vendor}</div>
+            <div class="tx-meta">
+              <span class="badge">${t.category}</span>
+              <span>${t.date}</span>
+              <span>• ${payLabel}</span>
+            </div>
           </div>
-          <div class="tx-amt">$${Number(l.cost || 0).toFixed(2)}</div>
+          <div class="tx-amount" style="color:${t.type === 'income' ? 'var(--income)' : 'var(--text)'}">
+            ${t.type === 'income' ? '+' : '-'}$${Number(t.amount).toFixed(2)}
+          </div>
         </div>
-        ${l.parts ? `<div class="tx-note"><strong>Parts:</strong> ${escapeHtml(l.parts)}</div>` : ''}
-        ${l.notes ? `<div class="tx-note">${escapeHtml(l.notes)}</div>` : ''}
+        ${t.notes ? `<div style="font-size:12px; color:var(--muted); margin-top:6px;">${t.notes}</div>` : ""}
         <div class="tx-actions">
-          <button type="button" class="btn btn-outline btn-sm" onclick="openEquipModal('${escapeHtml(l.id)}')">✏️ Edit</button>
-          <button type="button" class="btn btn-danger btn-sm" onclick="deleteEquipLog('${escapeHtml(l.id)}')">🗑️ Delete</button>
+          ${receiptBadge}
+          <button class="btn-sm" onclick="openEntryModal('${t.id}')">✏️ Edit / Receipt</button>
+          <button class="btn-sm danger" onclick="deleteTransaction('${t.id}')">🗑️</button>
         </div>
       </div>
-    `).join('');
-  }
+    `;
+  }).join("");
+}
 
-  function renderTax() {
-    const el = document.getElementById('tax-list');
-    const allCats = [...INCOME_CATS, ...EXPENSE_CATS];
-    const totals = {};
-    state.transactions.forEach(t => {
-      totals[t.category] = (totals[t.category] || 0) + Number(t.amount || 0);
-    });
-    el.innerHTML = allCats.map(c => {
-      const sum = totals[c.id] || 0;
-      return `
-        <div class="tax-card" style="display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <div style="font-weight:700;">${c.label}</div>
-            <div style="font-size:0.8rem; color:var(--muted);">${c.line}</div>
+function viewLocalPhoto(id) {
+  const t = state.transactions.find(x => String(x.id) === String(id));
+  if (!t || !t.receipt) return;
+  const w = window.open("");
+  w.document.write(`<img src="${t.receipt}" style="max-width:100%;">`);
+}
+
+function renderEquip() {
+  const list = document.getElementById("equipList");
+  if (!state.equipmentLogs.length) {
+    list.innerHTML = `<div class="tx-card" style="text-align:center; color:var(--muted);">No equipment service logs yet.</div>`;
+    return;
+  }
+  list.innerHTML = state.equipmentLogs.map(l => `
+    <div class="tx-card">
+      <div class="tx-top">
+        <div>
+          <div class="tx-vendor">${l.machine}</div>
+          <div class="tx-meta">
+            <span class="badge">${l.serviceType}</span>
+            <span>${l.date}</span>
+            ${l.hours ? `<span>• ${l.hours}</span>` : ""}
           </div>
-          <div style="font-weight:800; font-size:1.05rem;">$${sum.toFixed(2)}</div>
         </div>
-      `;
-    }).join('');
-  }
+        <div class="tx-amount">$${Number(l.cost || 0).toFixed(2)}</div>
+      </div>
+      ${l.parts ? `<div style="font-size:12px; margin-top:5px;"><strong>Parts:</strong> ${l.parts}</div>` : ""}
+      ${l.notes ? `<div style="font-size:12px; color:var(--muted); margin-top:3px;">${l.notes}</div>` : ""}
+      <div class="tx-actions">
+        <button class="btn-sm" onclick="openEquipModal('${l.id}')">✏️ Edit</button>
+        <button class="btn-sm danger" onclick="deleteEquipLog('${l.id}')">🗑️</button>
+      </div>
+    </div>
+  `).join("");
+}
 
-  function viewPhoto(id) {
-    const tx = state.transactions.find(t => String(t.id) === String(id));
-    if (tx && tx.receipt) {
-      document.getElementById('full-photo-img').src = tx.receipt;
-      document.getElementById('photo-modal').classList.add('open');
+function renderTax() {
+  const grouped = {};
+  state.transactions.forEach(t => {
+    const line = SCHEDULE_F_MAP[t.category] || "Line 32 — Other farm expenses";
+    if (!grouped[line]) grouped[line] = { total: 0, type: t.type };
+    grouped[line].total += Number(t.amount || 0);
+  });
+  const keys = Object.keys(grouped);
+  const el = document.getElementById("taxSummaryList");
+  if (!keys.length) {
+    el.innerHTML = `<div class="tx-card" style="text-align:center; color:var(--muted);">Log entries to see your IRS Schedule F breakdown.</div>`;
+    return;
+  }
+  el.innerHTML = keys.map(k => `
+    <div class="tx-card" style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="font-size:13px; font-weight:700; padding-right:10px;">${k}</div>
+      <div style="font-size:16px; font-weight:800; color:${grouped[k].type === 'income' ? 'var(--income)' : 'var(--primary)'};">
+        $${grouped[k].total.toFixed(2)}
+      </div>
+    </div>
+  `).join("");
+}
+
+function exportCSV() {
+  const headers = ["Date","Type","Category","Schedule F Line","Vendor","Amount","Payment Method","Check #","Receipt Status","Notes"];
+  const rows = state.transactions.map(t => [
+    t.date, t.type, `"${t.category}"`, `"${SCHEDULE_F_MAP[t.category] || ''}"`,
+    `"${(t.vendor || '').replace(/"/g,'""')}"`, Number(t.amount).toFixed(2),
+    t.paymentMethod || "Card", t.checkNum || "",
+    t.receipt ? "Receipt Attached" : (t.noReceipt ? "No Receipt - Statement" : "None"),
+    `"${(t.notes || '').replace(/"/g,'""')}"`
+  ].join(","));
+  const csv = [headers.join(","), ...rows].join("\n");
+  const blob = new Blob([csv], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "JC2_Schedule_F_Ledger.csv";
+  a.click();
+}
+
+function downloadJsonBackup() {
+  const blob = new Blob([JSON.stringify({ transactions: state.transactions, equipmentLogs: state.equipmentLogs }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "JC2_Farm_Backup.json";
+  a.click();
+}
+
+function restoreJsonBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (Array.isArray(parsed.transactions)) {
+        const map = new Map();
+        state.transactions.forEach(t => map.set(String(t.id), t));
+        parsed.transactions.forEach(t => map.set(String(t.id), { ...t, id: String(t.id) }));
+        state.transactions = Array.from(map.values());
+      }
+      if (Array.isArray(parsed.equipmentLogs)) {
+        const eqMap = new Map();
+        state.equipmentLogs.forEach(l => eqMap.set(String(l.id), l));
+        parsed.equipmentLogs.forEach(l => eqMap.set(String(l.id), { ...l, id: String(l.id) }));
+        state.equipmentLogs = Array.from(eqMap.values());
+      }
+      saveLocal();
+      renderAll();
+      alert("Backup merged cleanly!");
+    } catch (err) {
+      alert("Invalid backup file.");
     }
-  }
+  };
+  reader.readAsText(file);
+}
 
-  function setFilter(f) {
-    activeFilter = f;
-    renderLedger();
-  }
+function renderAll() {
+  renderTransactions();
+  renderEquip();
+  renderTax();
+}
 
-  function switchView(name, btn) {
-    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-    document.getElementById('view-' + name).classList.add('active');
-    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-    btn.classList.add('active');
-  }
-
-  function closeModal(id) {
-    document.getElementById(id).classList.remove('open');
-  }
-
-  function todayISO() {
-    const d = new Date();
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  }
-
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  loadState();
-  renderAll();
+loadLocal();
+renderAll();
+if (state.gasUrl) pullFromCloud(false);
 </script>
 </body>
 </html>
