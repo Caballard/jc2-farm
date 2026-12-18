@@ -78,9 +78,9 @@
     background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 10px;
     box-shadow: 0 1px 4px rgba(0,0,0,0.05); border: 1px solid var(--border);
   }
-  .tx-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .tx-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
   .tx-vendor { font-weight: 700; font-size: 15px; }
-  .tx-amount { font-weight: 800; font-size: 16px; }
+  .tx-amount { font-weight: 800; font-size: 16px; white-space: nowrap; flex-shrink: 0; }
   .tx-meta { font-size: 12px; color: var(--muted); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .badge {
     display: inline-block; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-weight: 600;
@@ -153,7 +153,7 @@
 <header>
   <div>
     <h1>JC²</h1>
-    <small>Pasture, Cattle & Equipment • v10 Cloud</small>
+    <small>Pasture, Cattle & Equipment • v11 Cloud</small>
   </div>
   <button class="sync-pill" id="syncHeaderBtn" onclick="openSyncModal()">
     <span id="syncStatusText">☁️ Setup Sync</span>
@@ -486,6 +486,13 @@ function parseMoney(val) {
   return isNaN(num) ? 0 : num;
 }
 
+function cleanDate(val) {
+  if (!val) return new Date().toISOString().slice(0, 10);
+  const s = String(val);
+  if (s.includes("T")) return s.split("T")[0];
+  return s.slice(0, 10);
+}
+
 function loadLocal() {
   try {
     const raw = localStorage.getItem("jc2_farm_data");
@@ -494,9 +501,14 @@ function loadLocal() {
       state.transactions = (parsed.transactions || []).map(t => ({
         ...t,
         id: String(t.id),
+        date: cleanDate(t.date),
         category: t.category === "Equipment & Maintenance" ? "Repairs & Maintenance" : t.category
       }));
-      state.equipmentLogs = (parsed.equipmentLogs || []).map(l => ({ ...l, id: String(l.id) }));
+      state.equipmentLogs = (parsed.equipmentLogs || []).map(l => ({
+        ...l,
+        id: String(l.id),
+        date: cleanDate(l.date)
+      }));
     }
     state.gasUrl = localStorage.getItem("jc2_gas_url") || "";
   } catch (e) { console.error(e); }
@@ -529,13 +541,21 @@ async function pullFromCloud(showAlert) {
     if (Array.isArray(data.transactions)) {
       const cloudMap = new Map();
       state.transactions.forEach(t => cloudMap.set(String(t.id), t));
-      data.transactions.forEach(t => cloudMap.set(String(t.id), { ...t, id: String(t.id) }));
+      data.transactions.forEach(t => cloudMap.set(String(t.id), {
+        ...t,
+        id: String(t.id),
+        date: cleanDate(t.date)
+      }));
       state.transactions = Array.from(cloudMap.values()).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
     }
     if (Array.isArray(data.equipmentLogs)) {
       const eqMap = new Map();
       state.equipmentLogs.forEach(l => eqMap.set(String(l.id), l));
-      data.equipmentLogs.forEach(l => eqMap.set(String(l.id), { ...l, id: String(l.id) }));
+      data.equipmentLogs.forEach(l => eqMap.set(String(l.id), {
+        ...l,
+        id: String(l.id),
+        date: cleanDate(l.date)
+      }));
       state.equipmentLogs = Array.from(eqMap.values()).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
     }
     saveLocal();
@@ -632,7 +652,7 @@ function openEntryModal(editId) {
     document.getElementById("txCategory").value = t.category;
     document.getElementById("txVendor").value = t.vendor || "";
     document.getElementById("txAmount").value = t.amount;
-    document.getElementById("txDate").value = t.date || new Date().toISOString().slice(0,10);
+    document.getElementById("txDate").value = cleanDate(t.date);
     document.getElementById("txPayMethod").value = t.paymentMethod || "Card";
     toggleCheckNum("txPayMethod", "txCheckWrap");
     document.getElementById("txCheckNum").value = t.checkNum || "";
@@ -734,7 +754,7 @@ async function saveTransaction() {
     category: document.getElementById("txCategory").value,
     vendor,
     amount,
-    date: document.getElementById("txDate").value || new Date().toISOString().slice(0,10),
+    date: cleanDate(document.getElementById("txDate").value),
     paymentMethod: document.getElementById("txPayMethod").value,
     checkNum: document.getElementById("txCheckNum").value.trim(),
     noReceipt: document.getElementById("txNoReceipt").checked,
@@ -857,7 +877,7 @@ function updateSplitTotals() {
 
 async function saveSplitReceipt() {
   const vendor = document.getElementById("spVendor").value.trim() || "Split Store Run";
-  const date = document.getElementById("spDate").value || new Date().toISOString().slice(0,10);
+  const date = cleanDate(document.getElementById("spDate").value);
   const totalTax = parseMoney(document.getElementById("spTax").value);
   const paymentMethod = document.getElementById("spPayMethod").value;
   const checkNum = document.getElementById("spCheckNum").value.trim();
@@ -919,7 +939,7 @@ function openEquipModal(editId) {
     document.getElementById("equipModalTitle").textContent = "✏️ Edit Equipment Log";
     document.getElementById("editEquipId").value = String(l.id);
     document.getElementById("eqMachine").value = l.machine;
-    document.getElementById("eqDate").value = l.date;
+    document.getElementById("eqDate").value = cleanDate(l.date);
     document.getElementById("eqHours").value = l.hours || "";
     document.getElementById("eqType").value = l.serviceType;
     document.getElementById("eqParts").value = l.parts || "";
@@ -948,7 +968,7 @@ async function saveEquipLog() {
   const log = {
     id: editId ? String(editId) : String(Date.now()),
     machine,
-    date: document.getElementById("eqDate").value || new Date().toISOString().slice(0,10),
+    date: cleanDate(document.getElementById("eqDate").value),
     hours: document.getElementById("eqHours").value.trim(),
     serviceType: document.getElementById("eqType").value,
     parts: document.getElementById("eqParts").value.trim(),
@@ -1022,6 +1042,7 @@ function renderTransactions() {
 
   list.innerHTML = filtered.map(t => {
     const payLabel = t.paymentMethod === "Check" && t.checkNum ? `Check #${t.checkNum}` : (t.paymentMethod || "Card");
+    const displayDate = cleanDate(t.date);
     let receiptBadge = "";
     if (t.receipt && t.receipt.startsWith("http")) {
       receiptBadge = `<a href="${t.receipt}" target="_blank" class="badge badge-drive">🧾 View Receipt (Drive)</a>`;
@@ -1037,7 +1058,7 @@ function renderTransactions() {
             <div class="tx-vendor">${t.vendor}</div>
             <div class="tx-meta">
               <span class="badge">${t.category}</span>
-              <span>${t.date}</span>
+              <span>${displayDate}</span>
               <span>• ${payLabel}</span>
             </div>
           </div>
@@ -1076,7 +1097,7 @@ function renderEquip() {
           <div class="tx-vendor">${l.machine}</div>
           <div class="tx-meta">
             <span class="badge">${l.serviceType}</span>
-            <span>${l.date}</span>
+            <span>${cleanDate(l.date)}</span>
             ${l.hours ? `<span>• ${l.hours}</span>` : ""}
           </div>
         </div>
@@ -1118,7 +1139,7 @@ function renderTax() {
 function exportCSV() {
   const headers = ["Date","Type","Category","Schedule F Line","Vendor","Amount","Payment Method","Check #","Receipt Status","Notes"];
   const rows = state.transactions.map(t => [
-    t.date, t.type, `"${t.category}"`, `"${SCHEDULE_F_MAP[t.category] || ''}"`,
+    cleanDate(t.date), t.type, `"${t.category}"`, `"${SCHEDULE_F_MAP[t.category] || ''}"`,
     `"${(t.vendor || '').replace(/"/g,'""')}"`, Number(t.amount).toFixed(2),
     t.paymentMethod || "Card", t.checkNum || "",
     t.receipt ? "Receipt Attached" : (t.noReceipt ? "No Receipt - Statement" : "None"),
@@ -1150,13 +1171,13 @@ function restoreJsonBackup(event) {
       if (Array.isArray(parsed.transactions)) {
         const map = new Map();
         state.transactions.forEach(t => map.set(String(t.id), t));
-        parsed.transactions.forEach(t => map.set(String(t.id), { ...t, id: String(t.id) }));
+        parsed.transactions.forEach(t => map.set(String(t.id), { ...t, id: String(t.id), date: cleanDate(t.date) }));
         state.transactions = Array.from(map.values());
       }
       if (Array.isArray(parsed.equipmentLogs)) {
         const eqMap = new Map();
         state.equipmentLogs.forEach(l => eqMap.set(String(l.id), l));
-        parsed.equipmentLogs.forEach(l => eqMap.set(String(l.id), { ...l, id: String(l.id) }));
+        parsed.equipmentLogs.forEach(l => eqMap.set(String(l.id), { ...l, id: String(l.id), date: cleanDate(l.date) }));
         state.equipmentLogs = Array.from(eqMap.values());
       }
       saveLocal();
